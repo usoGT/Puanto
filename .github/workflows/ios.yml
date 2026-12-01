@@ -10,7 +10,8 @@ on:
 
 jobs:
   testflight:
-    runs-on: macos-15
+    # arm64 Mac kuyruğu sık sık dolu kalıyor; Intel Mac kullanılır
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
