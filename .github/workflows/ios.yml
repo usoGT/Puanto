@@ -13,6 +13,14 @@ jobs:
     # arm64 Mac kuyruğu sık sık dolu kalıyor; Intel Mac kullanılır
     runs-on: macos-15-intel
     steps:
+      # Apple, App Store'a yüklenen uygulamaların Xcode 26 (iOS 26 SDK) veya üstüyle derlenmesini istiyor.
+      # Sunucudaki en yeni Xcode 26+ seçilir; yoksa yüklü sürümler listelenip durulur.
+      - name: Xcode 26+ seç
+        run: |
+          XC=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$XC" ]; then ls /Applications | grep -i xcode; echo "Xcode 26 veya üstü bulunamadı"; exit 1; fi
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
