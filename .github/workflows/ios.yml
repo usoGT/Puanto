@@ -1,8 +1,8 @@
 # iPhone: Mac olmadan bulutta derleyip TestFlight'a yükler (Actions → "iPhone (TestFlight)" → Run workflow).
 # Gerekenler (bkz. docs/TELEFON.md): Apple Developer üyeliği, App Store Connect'te "app.puanto" uygulaması ve
 # depo Secrets: APPLE_TEAM_ID, APPSTORE_API_KEY_ID, APPSTORE_API_ISSUER_ID, APPSTORE_API_PRIVATE_KEY (.p8 dosyasının içeriği).
-# İmza otomatik: Xcode, App Store Connect API anahtarıyla sertifika ve profili kendisi alır.
-# NOT: Apple hesabı olmadan denenemedi; ilk çalıştırmada küçük ayar gerekebilir.
+# İmza: arşiv imzasız derlenir (geliştirme imzası kayıtlı test cihazı ister, hesapta cihaz yok);
+# dağıtım imzasını yükleme adımında Xcode, App Store Connect API anahtarıyla sertifika ve profili kendisi alarak atar.
 name: iPhone (TestFlight)
 
 on:
@@ -34,11 +34,8 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Puanto.xcarchive" archive \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey.p8" \
-            -authenticationKeyID "${{ secrets.APPSTORE_API_KEY_ID }}" \
-            -authenticationKeyIssuerID "${{ secrets.APPSTORE_API_ISSUER_ID }}" \
-            DEVELOPMENT_TEAM="${{ secrets.APPLE_TEAM_ID }}" CODE_SIGN_STYLE=Automatic \
+            DEVELOPMENT_TEAM="${{ secrets.APPLE_TEAM_ID }}" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="${{ github.run_number }}"
       - name: TestFlight'a yükle
         run: |
