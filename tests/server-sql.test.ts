@@ -167,11 +167,11 @@ describe('artımlı indirme', () => {
 });
 
 describe('kurulum', () => {
-  it('isletme.sql, kvkk.sql ve ekip.sql (sırayla) tekrar çalıştırılabilir; veriler korunur', async () => {
+  it('isletme.sql, kvkk.sql, ekip.sql ve hesap.sql (sırayla) tekrar çalıştırılabilir; veriler korunur', async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
     const a = await owner('tekrar@x.com', 'Tekrar Ltd.');
-    for (const f of ['isletme.sql', 'kvkk.sql', 'ekip.sql']) await pg.db.exec(fs.readFileSync(path.join(__dirname, '..', 'supabase', f), 'utf8'));
+    for (const f of ['isletme.sql', 'kvkk.sql', 'ekip.sql', 'hesap.sql']) await pg.db.exec(fs.readFileSync(path.join(__dirname, '..', 'supabase', f), 'utf8'));
     expect((await pg.as<{ name: string }>(a, 'select name from companies')).map((c) => c.name)).toEqual(['Tekrar Ltd.']);
   });
 });
@@ -230,5 +230,38 @@ describe('KVKK', () => {
     await pg.addUser('rizasiz@x.com');
     const [q] = (await pg.db.query<{ kvkk_consent_at: Date | null }>(`select kvkk_consent_at from profiles where email = 'rizasiz@x.com'`)).rows;
     expect(q.kvkk_consent_at).toBeNull();
+  });
+});
+
+describe('hesap silme (hesap.sql)', () => {
+  it('e-posta eşleşmezse silinmez; şef silinince kayıtları firmada kalır', async () => {
+    const o = await owner('hs-sahip@x.com', 'Silme Ltd.');
+    const m = await member('hs-sef@x.com', o);
+    await pg.as(m, `insert into employees (employee_no, full_name, position) values ('P7001', 'Şefin Yazdığı', 'Usta')`);
+    await expect(pg.rpc(m, 'account_delete', { confirm_email: 'baska@x.com' })).rejects.toThrow(/eşleşmiyor/);
+
+    expect(await pg.rpc(m, 'account_delete', { confirm_email: ' HS-Sef@x.com ' })).toEqual({ workspaceDeleted: false });
+    expect((await pg.db.query('select 1 from auth.users where id = $1', [m])).rows).toHaveLength(0);
+    expect((await pg.db.query('select 1 from profiles where id = $1', [m])).rows).toHaveLength(0);
+    const rows = await pg.as<{ full_name: string; owner_id: string | null }>(o, `select full_name, owner_id from employees where employee_no = 'P7001'`);
+    expect(rows).toEqual([{ full_name: 'Şefin Yazdığı', owner_id: null }]);
+  });
+
+  it('sahip silinince işletme bütün verisiyle gider; diğer üyeler işletmesiz kalır; başka işletmeye dokunulmaz', async () => {
+    const o = await owner('hs-sahip2@x.com', 'Kapanan Ltd.');
+    const m = await member('hs-sef2@x.com', o);
+    const other = await owner('hs-baska@x.com', 'Kalan Ltd.');
+    await pg.as(o, `insert into employees (employee_no, full_name, position) values ('P7101', 'Usta', 'Usta')`);
+    const [e] = await pg.as<{ id: number }>(o, `select id from employees where employee_no = 'P7101'`);
+    await pg.as(o, `insert into attendance (employee_id, date, status) values ($1, '2026-11-03', 'X')`, [e.id]);
+    const [{ id: ws }] = (await pg.db.query<{ id: number }>(`select id from workspaces where name = 'Kapanan Ltd.'`)).rows;
+
+    expect(await pg.rpc(o, 'account_delete', { confirm_email: 'hs-sahip2@x.com' })).toEqual({ workspaceDeleted: true });
+    expect((await pg.db.query('select 1 from workspaces where id = $1', [ws])).rows).toHaveLength(0);
+    for (const t of ['employees', 'attendance', 'companies', 'settings', 'attendance_statuses', 'expense_categories']) {
+      expect((await pg.db.query(`select 1 from ${t} where workspace_id = $1`, [ws])).rows).toHaveLength(0);
+    }
+    expect((await pg.rpc<{ workspaceId: number | null }>(m, 'me_json')).workspaceId).toBeNull();
+    expect((await pg.as(other, 'select name from companies')).length).toBe(1);
   });
 });

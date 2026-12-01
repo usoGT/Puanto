@@ -41,6 +41,8 @@ interface AuthValue {
   signUp: (fullName: string, email: string, password: string) => Promise<{ needsConfirm: boolean }>;
   resetPassword: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Hesabı kalıcı olarak siler (sahipse işletmeyi de); onay için e-posta yazılır. Sonra oturum kapanır. */
+  deleteAccount: (confirmEmail: string) => Promise<void>;
   /** Şifre yenileme bağlantısıyla gelindi: yeni şifre istenmeli */
   recovering: boolean;
   updatePassword: (password: string) => Promise<void>;
@@ -136,6 +138,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw error;
   }, []);
 
+  const deleteAccount = useCallback(async (confirmEmail: string) => {
+    const sb = await getSupabase();
+    const { error } = await sb.rpc('account_delete', { confirm_email: confirmEmail });
+    if (error) throw new Error(error.message);
+    // Sunucudaki oturum hesapla birlikte gitti; yalnızca bu cihazdaki oturum kapatılır.
+    await sb.auth.signOut({ scope: 'local' });
+    setAccount(null);
+  }, []);
+
   const updatePassword = useCallback(async (password: string) => {
     const sb = await getSupabase();
     const { error } = await sb.auth.updateUser({ password });
@@ -144,7 +155,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
   const endRecovery = useCallback(() => setRecovering(false), []);
 
-  const value = useMemo(() => ({ account, loading, signIn, signUp, resetPassword, signOut, recovering, updatePassword, endRecovery }),
-    [account, loading, signIn, signUp, resetPassword, signOut, recovering, updatePassword, endRecovery]);
+  const value = useMemo(() => ({ account, loading, signIn, signUp, resetPassword, signOut, deleteAccount, recovering, updatePassword, endRecovery }),
+    [account, loading, signIn, signUp, resetPassword, signOut, deleteAccount, recovering, updatePassword, endRecovery]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

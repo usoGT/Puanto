@@ -38,6 +38,13 @@ Mac gerekmez; derleme GitHub'ın Mac sunucusunda yapılır.
 
 Not: iPhone iş akışı Apple hesabı olmadan denenemedi; ilk çalıştırmada hata çıkarsa çıktısını bana gönder.
 
+### App Store'a çıkış
+- Uygulama App Store Connect'te "Puanto: Puantaj ve Bordro" adıyla kayıtlı (telefonda "Puanto" görünür); yalnızca iPhone.
+- Apple şartı: uygulama içinden hesap silme var (Hesabım → Hesabımı sil).
+- Mağaza sayfası için: açıklama, en az 3 iPhone 6,9" ekran görüntüsü, destek adresi, gizlilik linki
+  (`https://usogt.github.io/Puanto/gizlilik.html`), Uygulama Gizliliği formu, yaş derecelendirmesi, fiyat (ücretsiz),
+  AB için tüccar bilgisi, inceleme ekibi için içinde örnek veri olan deneme hesabı.
+
 ## Geliştirici notları
 - `npm run mobile:sync` — web derlemesi + `cap sync` (android/ios klasörlerine kopyalar)
 - `npm run mobile:assets` — ikon ve açılış ekranlarını yeniden üretir (`assets/`)

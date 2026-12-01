@@ -45,6 +45,13 @@
 - [x] Masaüstü eski EroMec verisini ilk açılışta yeni klasöre taşır
 - [x] Depo usoGT/Puanto olarak yeniden adlandırıldı; site https://usogt.github.io/Puanto/
 
+## Faz 8 – App Store
+- [x] Apple: Bundle ID `app.puanto`, App Store Connect'te "Puanto: Puantaj ve Bordro", API anahtarı, 4 GitHub Secret
+- [x] Uygulama içinden hesap silme (`supabase/hesap.sql`, Hesabım → Hesabımı sil)
+- [x] iOS: yalnızca iPhone, şifreleme beyanı (`ITSAppUsesNonExemptEncryption`)
+- [ ] TestFlight derlemesi çalışıyor mu
+- [ ] Mağaza sayfası: açıklama, ekran görüntüleri, gizlilik formu, yaş derecesi, Apple için deneme hesabı → incelemeye gönder
+
 ## Sırada ne olabilir
 - Gerçek kullanımdan gelen geri bildirimler
 - Çalışan/kayıt arama, toplu Excel içe aktarma

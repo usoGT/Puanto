@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LogIn, LogOut, RefreshCw, UserPlus } from 'lucide-react';
+import { LogIn, LogOut, RefreshCw, Trash2, UserPlus } from 'lucide-react';
 import { authErrorMessage, PRIVACY_URL, SERVER_CONFIGURED, useAuth } from '../lib/auth';
 import { useApp } from '../lib/context';
 import { useSession } from '../lib/session';
@@ -10,7 +10,7 @@ type Tab = 'login' | 'register';
 
 /** Hesap penceresi: giriş yap / kayıt ol; giriş yapılmışsa hesap bilgisi ve çıkış. */
 export default function AccountModal({ onClose, initialTab = 'login' }: { onClose: () => void; initialTab?: Tab }) {
-  const { account, signIn, signUp, resetPassword, signOut } = useAuth();
+  const { account, signIn, signUp, resetPassword, signOut, deleteAccount } = useAuth();
   const { toast } = useApp();
   const { me, refresh, refreshing } = useSession();
   const [tab, setTab] = useState<Tab>(initialTab);
@@ -23,6 +23,9 @@ export default function AccountModal({ onClose, initialTab = 'login' }: { onClos
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Hesap silme onay ekranı açık mı; onay için yazılan e-posta */
+  const [deleting, setDeleting] = useState(false);
+  const [confirmMail, setConfirmMail] = useState('');
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -76,6 +79,37 @@ export default function AccountModal({ onClose, initialTab = 'login' }: { onClos
     });
   };
 
+  if (account && deleting) {
+    const isOwner = me?.workspaceRole === 'owner';
+    const matches = confirmMail.trim().toLowerCase() === account.email.toLowerCase();
+    return (
+      <Modal title="Hesabımı sil" onClose={onClose} width="w-[440px]"
+        footer={<><button className="btn-secondary" onClick={() => { setDeleting(false); setConfirmMail(''); setError(null); }}>Vazgeç</button>
+          <button className="btn-danger" data-testid="account-delete-confirm" disabled={busy || !matches}
+            onClick={() => void run(async () => { await deleteAccount(confirmMail.trim()); toast('Hesabınız silindi.', 'info'); onClose(); })}>
+            <Trash2 size={16} /> Kalıcı olarak sil</button></>}>
+        <FormError message={error} />
+        <div className="grid gap-3 text-sm text-slate-700">
+          <p className="rounded border border-red-300 bg-red-50 px-3 py-2 text-red-800">
+            Bu işlem <b>geri alınamaz</b>. Hesabınız ve giriş bilgileriniz kalıcı olarak silinir.
+          </p>
+          {isOwner ? (
+            <p data-testid="account-delete-owner">
+              İşletmenin sahibi olduğunuz için <b>{me?.workspaceName || 'işletmeniz'}</b> da bütün verisiyle (çalışanlar, puantaj, mesai, bordro, giderler, şantiyeler) silinir.
+              İşletmedeki diğer kişilerin hesabı kalır ama bu verilere erişemez. Silmeden önce Raporlar'dan PDF/Excel almanızı öneririz.
+            </p>
+          ) : (
+            <p>Firmaya girdiğiniz kayıtlar (puantaj, mesai, giderler…) işletmenin verisi olduğu için işletmede kalır; yalnızca sizin hesabınız silinir.</p>
+          )}
+          <Field label={`Onaylamak için e-posta adresinizi yazın (${account.email})`} required>
+            <input name="confirmEmail" type="email" inputMode="email" autoCapitalize="none" autoComplete="off" className="input"
+              data-testid="account-delete-email" value={confirmMail} onChange={(e) => setConfirmMail(e.target.value)} />
+          </Field>
+        </div>
+      </Modal>
+    );
+  }
+
   if (account) {
     return (
       <Modal title="Hesabım" onClose={onClose} width="w-[440px]"
@@ -94,6 +128,11 @@ export default function AccountModal({ onClose, initialTab = 'login' }: { onClos
             <RefreshCw size={16} /> {refreshing ? 'Yenileniyor…' : 'Verileri yenile'}
           </button>
         )}
+        <div className="mt-5 border-t border-slate-200 pt-3">
+          <button className="btn-link-danger" data-testid="account-delete" onClick={() => { setDeleting(true); setError(null); }}>
+            <Trash2 size={14} /> Hesabımı sil
+          </button>
+        </div>
       </Modal>
     );
   }
