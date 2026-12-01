@@ -49,8 +49,11 @@
 - [x] Apple: Bundle ID `app.puanto`, App Store Connect'te "Puanto: Puantaj ve Bordro", API anahtarı, 4 GitHub Secret
 - [x] Uygulama içinden hesap silme (`supabase/hesap.sql`, Hesabım → Hesabımı sil)
 - [x] iOS: yalnızca iPhone, şifreleme beyanı (`ITSAppUsesNonExemptEncryption`)
-- [ ] TestFlight derlemesi çalışıyor mu
-- [ ] Mağaza sayfası: açıklama, ekran görüntüleri, gizlilik formu, yaş derecesi, Apple için deneme hesabı → incelemeye gönder
+- [x] Mağaza sayfası: metinler, kategori, 6 ekran görüntüsü (`scripts/store-shots.mjs`), gizlilik formu (doldu, Publish bekliyor), yaş 4+, ücretsiz, yalnızca Türkiye, inceleme notu
+- [x] iPhone iş akışı: arşiv imzasız, imza yüklemede; Intel Mac (`macos-15-intel`)
+- [ ] TestFlight derlemesi başarıyla yükleniyor mu (çalışma #5 sonucu)
+- [ ] KULLANICI: deneme hesabı aç + `Puanto-ornek-veri.db`'yi aktar; App Review Information'a hesap ve iletişim bilgisi
+- [ ] Gizlilik formunu Publish, derlemeyi seç, incelemeye gönder
 
 ## Sırada ne olabilir
 - Gerçek kullanımdan gelen geri bildirimler
