@@ -20,7 +20,7 @@ PUANTAJ
 MESAİ VE BORDRO
 • Fazla mesai saatlerini kaydedin, ücretler otomatik hesaplansın
 • Ay sonu bordrosu: çalışılan gün, mesai ve ödemeler bir arada
-• Maaş ödemelerini ve kalan borcu takip edin
+• Maaş ödemelerini kaydedin, ödenecek tutarları görün
 
 GİDERLER VE ŞANTİYELER
 • Yemek, yol, malzeme gibi giderleri kategoriye ve şantiyeye göre kaydedin
