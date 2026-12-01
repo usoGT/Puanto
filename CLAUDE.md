@@ -31,3 +31,4 @@
 
 ## Yol haritası
 `docs/YOL-HARITASI.md` – hangi faz bitti, sırada ne var. Bir faz bitince orayı güncelle.
+Yeni hesapta/oturumda devralırken önce `docs/DEVIR.md` (tarihçe, kimlikler, açık işler).

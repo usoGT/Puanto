@@ -51,8 +51,8 @@
 - [x] iOS: yalnızca iPhone, şifreleme beyanı (`ITSAppUsesNonExemptEncryption`)
 - [x] Mağaza sayfası: metinler, kategori, 6 ekran görüntüsü (`scripts/store-shots.mjs`), gizlilik formu (doldu, Publish bekliyor), yaş 4+, ücretsiz, yalnızca Türkiye, inceleme notu
 - [x] iPhone iş akışı: arşiv imzasız, imza yüklemede; Intel Mac (`macos-15-intel`)
-- [ ] TestFlight derlemesi başarıyla yükleniyor mu (çalışma #5 sonucu)
-- [ ] KULLANICI: deneme hesabı aç + `Puanto-ornek-veri.db`'yi aktar; App Review Information'a hesap ve iletişim bilgisi
+- [x] TestFlight'a yükleme çalışıyor (çalışma #6, Xcode 26)
+- [ ] KULLANICI: deneme hesabı aç + `docs/ornek-veri/Puanto-ornek-veri.db`'yi aktar; App Review Information'a hesap ve iletişim bilgisi
 - [ ] Gizlilik formunu Publish, derlemeyi seç, incelemeye gönder
 
 ## Sırada ne olabilir

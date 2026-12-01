@@ -1,0 +1,144 @@
+# Puanto – devir belgesi (yeni Claude hesabı için)
+
+Bu belge, projeyi başka bir Claude hesabında kaldığı yerden sürdürmek için gereken her şeyi anlatır.
+Önce bunu, sonra `CLAUDE.md` (çalışma kuralları) ve `docs/YOL-HARITASI.md` dosyalarını oku.
+Şifre, gizli anahtar, `.p8` dosyası gibi gizli bilgiler burada YOKTUR ve hiçbir zaman depoya yazılmaz.
+
+Son güncelleme: 02.12.2026 · Son commit: `main` dalının ucu (bu belgeyi ekleyen commit)
+
+---
+
+## 1. Proje nedir
+
+**Puanto** (eski adı **EroMec**): inşaat, şantiye, atölye gibi sahada ekip çalıştıran işletmeler için
+personel, **puantaj** (günlük devam), **mesai**, **bordro** ve **gider** takibi. Arayüz tamamen Türkçe.
+
+- Depo: https://github.com/usoGT/Puanto (dal `main`; herkese açık depo)
+- Web: https://usogt.github.io/Puanto/ (GitHub Pages)
+- Gizlilik/KVKK sayfası: https://usogt.github.io/Puanto/gizlilik.html
+- Masaüstü (Windows, Electron), Android (Capacitor, APK) ve iPhone (Capacitor, TestFlight/App Store) sürümleri var.
+- Paket kimliği: `app.puanto` · Sürüm: `2.0.0` (package.json)
+
+## 2. Kullanıcıyla çalışma kuralları (çok önemli)
+
+- Kısa, samimi Türkçe yaz ("kanka"). Kullanıcı teknik değil; komutları tek tek ver, Windows'ta `npm.cmd`.
+- Commit yazarı: `usoGT <usoGT@users.noreply.github.com>`. Commit mesajına **Claude imzası / Co-Authored-By EKLEME**.
+- Doğrudan `main`'e push edilir (ayrı dal / PR yok).
+- Değişiklikten sonra: typecheck + birim testler + e2e geçmeli, sonra commit + push.
+- Şifre, API anahtarı, `.p8` içeriği, Supabase `service_role` / `sb_secret_` anahtarı **asla** istenmez, yazılmaz, bir alana girilmez.
+  Bu tür değerleri kullanıcı kendisi yapıştırır. Şartları/sözleşmeleri (Apple, Supabase) kullanıcı kendisi onaylar.
+- Veri silen SQL'i Supabase'de çalıştırmadan önce kullanıcıdan açık onay alınır.
+
+## 3. Başlangıç (yeni hesapta ilk iş)
+
+1. Depoyu klonla (bu bilgisayarda eski oturumun klasörü silinmiş olabilir):
+   ```
+   git clone https://github.com/usoGT/Puanto.git Puanto
+   cd Puanto
+   npm.cmd ci
+   npm.cmd test
+   ```
+   Beklenen: 100 birim testi geçer. e2e: `$env:EROMEC_OFFLINE='1'; npm.cmd run build; npx.cmd playwright test` → 3 test geçer.
+2. Windows'ta bazı Android/iOS dosya yolları çok uzun; git uyarı verirse: `git config core.longpaths true`.
+3. Tarayıcı sürümünü yerelde çalıştırmak için `.env.web` gerekir (depoda yok; `.env.web.example`'a bak):
+   `VITE_SUPABASE_URL=https://bpaeriysvjwhvyszjoxh.supabase.co` ve `VITE_SUPABASE_ANON_KEY=<publishable anahtar>`.
+   Publishable anahtarı kullanıcı Supabase panelinden (Project Settings → API Keys) kopyalar.
+
+## 4. Mimari (kısa)
+
+- `src/main/db/*` – bütün iş mantığı (sql.js/SQLite); masaüstünde ve tarayıcıda aynı kod.
+- `src/main` – Electron ana süreç. Derlemede Supabase değerleri varsa masaüstü de girişle çalışır; yoksa tamamen çevrimdışı.
+- `src/renderer` – React + Tailwind arayüz; telefonda (<768px) alt menü ve kart listeler.
+- `src/web` – tarayıcı/telefon sürümü (`webApi.ts`, `engine.ts`, `sync.ts`: Supabase eşitleme).
+- `supabase/*.sql` – sunucu şeması, RLS ve eşitleme işlevleri. Çalışma sırası:
+  `schema → sync → uyelik → paylasim → artimli → isletme → kvkk → ekip → hesap → ayrilis`.
+  **Hepsi Supabase'de çalıştırıldı ve doğrulandı.** Sunucu SQL'i `tests/pg.ts` + `tests/server-sql.test.ts` ile PGlite'ta test edilir.
+- Telefon: Capacitor (`android/`, `ios/`, webDir `dist-web`), telefona özel kod `src/web/native.ts`.
+- Ayrıntı: `CLAUDE.md`, `docs/TELEFON.md`.
+
+## 5. Dış hizmetler ve kimlikler (gizli olmayan bilgiler)
+
+| Hizmet | Bilgi |
+|---|---|
+| Supabase | Proje ref `bpaeriysvjwhvyszjoxh`, bölge Frankfurt (AB). SQL çalıştırmak için kullanıcı tarayıcıda supabase.com'a giriş yapar. |
+| GitHub depo değişkenleri | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (ayarlı) |
+| GitHub Secrets (iPhone) | `APPLE_TEAM_ID`, `APPSTORE_API_KEY_ID`, `APPSTORE_API_ISSUER_ID`, `APPSTORE_API_PRIVATE_KEY` (hepsi ekli) |
+| Apple Developer | Team ID `W49B54RC6F`, Bundle ID `app.puanto` kayıtlı |
+| App Store Connect | Uygulama "Puanto: Puantaj ve Bordro" (Apple ID `6841550661`), dil Türkçe, SKU `puanto` |
+| App Store Connect API anahtarı | Ad "GitHub Actions", Admin, Key ID `WK23X53JMC`, Issuer ID `323effea-93ce-4b5c-a360-9fea5e26a69f` (`.p8` dosyası kullanıcıda) |
+| Uygulama e-postası | `usouygulama@gmail.com` (gizlilik metnindeki iletişim adresi, ileride SMTP göndericisi) |
+
+GitHub Actions iş akışları: `web.yml` (Pages, her push'ta), `desktop.yml` (Windows kurulum), `android.yml` (APK/AAB),
+`ios.yml` (TestFlight; elle çalıştırılır: Actions → iPhone (TestFlight) → Run workflow). Hepsi yeşil.
+
+## 6. Tarihçe
+
+### EroMec dönemi (14–15.11.2026)
+- **EroMec 1.8.0**: Windows masaüstü uygulaması (çevrimdışı), telefon arayüzü, giriş ekranı.
+- Çevrimiçi sürüm: veriler Supabase ile eşitlenir (girişte indir, her kayıtta gönder, reddedilirse geri al).
+- Yetki denemeleri: önce herkes yönetici; sonra her üye kendi şantiyelerini/kayıtlarını görür (uyelik.sql).
+- **Faz 3**: şantiye paylaşma (paylasim.sql, sonra kullanımdan kalktı), masaüstü yedeğini hesaba aktarma
+  (`src/web/importBackup.ts`), GitHub Pages yayını, şifre yenileme ekranı, Türkçe mail şablonları (`supabase/mail-sablonlari.md`).
+- **Faz 4**: masaüstü girişle Supabase'e bağlanır, PC'ye günlük otomatik yedek (son 30 gün), internetsiz salt okunur açılış.
+- **Faz 5–6**: Android/iPhone (Capacitor) projeleri ve iş akışları, uygulama ikonu, KVKK/gizlilik metni,
+  artımlı indirme (artimli.sql), Supabase Realtime ile anlık güncelleme, telefonda PDF/Excel paylaşma.
+
+### Puanto dönemi (15.11.2026 →)
+- **Puanto 2.0**: yeni ad ve logo, paket kimliği `app.puanto`, depo `usoGT/Puanto`.
+- **Çok firmalı yapı** (isletme.sql): her firma kendi işletmesi; işletmeler birbirini görmez.
+  İlk girişte "Firma sahibiyim / Şef-çalışanım" seçimi; şefler 6 haneli **firma kodu** ile katılır.
+- **KVKK** (kvkk.sql): kayıtta aydınlatma linki + ayrı açık rıza kutusu (zaman ve sürüm profilde), kan grubu kaldırıldı,
+  firma koduna saatte 10 yanlış deneme sınırı, ihlal planı `docs/IHLAL-PROSEDURU.md`.
+- **Ekip** (ekip.sql): şefler firmadaki her şeyi görür ve düzenler; üye yönetimi ve firma kodu yalnızca sahipte.
+- Ana sayfada firma/şantiye seçici ve "Toplam maliyet" kartı; puantaj fırçası yalnızca tıklama ile.
+- Rapor dışa aktarmada gider seçimi.
+
+### App Store hazırlığı (01–02.12.2026)
+- **Hesabımı sil** (hesap.sql, `account_delete`): Hesabım penceresinde; e-posta yazarak onay.
+  Şef silinirse yalnızca hesabı gider; sahip silinirse işletme bütün verisiyle silinir. (Apple şartı + KVKK)
+- iOS: yalnızca iPhone (`TARGETED_DEVICE_FAMILY = 1`), `ITSAppUsesNonExemptEncryption = false`.
+- **Puantaj işe giriş–ayrılış sınırı** (ayrilis.sql, `employees.end_date`): çalışan kartında "İşten ayrılış tarihi";
+  girişten önceki ve ayrılıştan sonraki günler puantajda taralı ve kilitli; sunucu da yazdırmaz. "Ayrıldı" yapılınca tarih yoksa bugün.
+- **Rapor seçimi** (`ReportPick`): dışa aktarmadan önce personel maliyeti, mesai kayıtları ve giderler tek tek seçilir;
+  seçilmeyen hiçbir şey listelere ve toplamlara girmez.
+- Mağaza metinleri `docs/APP-STORE.md`; ekran görüntüsü betiği `scripts/store-shots.mjs`
+  (çevrimdışı derlemeyi örnek verilerle 402×874 @3x = 1206×2622 açar; önce `$env:EROMEC_OFFLINE='1'; npm.cmd run build`).
+- `ios.yml` düzeltmeleri: arşiv imzasız derlenir (geliştirme imzası kayıtlı test cihazı ister, hesapta cihaz yok),
+  dağıtım imzası yükleme adımında API anahtarıyla atılır; Intel Mac (`macos-15-intel`, arm64 kuyruğu dolu kalıyordu);
+  sunucudaki en yeni **Xcode 26+** seçilir (Apple iOS 26 SDK şartı; Nisan 2027'den itibaren Xcode 27 isteyecek).
+- **iPhone çalışması #6 başarılı: derleme TestFlight'a yüklendi** (02.12.2026).
+
+## 7. App Store Connect'te yapılanlar
+
+- Alt başlık "Personel, mesai, gider takibi", kategori İş + Verimlilik.
+- Tanıtım metni, açıklama, anahtar kelimeler, destek/pazarlama linkleri, telif "2026 Puanto" (metinler `docs/APP-STORE.md`).
+- 6 ekran görüntüsü (iPhone 6,3", 1206×2622) yüklendi.
+- Uygulama Gizliliği: 6 veri türü (Ad, E-posta, Telefon, Diğer finansal bilgi, Diğer kullanıcı içeriği, Kullanıcı kimliği);
+  hepsi "Uygulama işlevi", "kişiye bağlı", "takip yok". **Henüz Publish edilmedi.**
+- Gizlilik politikası linki girildi. Yaş derecesi **4+**. İçerik hakları: üçüncü taraf içerik yok.
+- Fiyat ücretsiz; yalnızca **Türkiye** (bu yüzden AB tüccar bilgisi gerekmedi).
+- İnceleme notu (İngilizce) yazıldı: uygulamanın ne yaptığı, ekranlar, hesap silme yeri, reklam/takip olmadığı.
+
+## 8. Açık işler (sırayla)
+
+1. **TestFlight**: App Store Connect → TestFlight'ta derleme işlenince (10–30 dk) kullanıcı kendini test kullanıcısı ekler,
+   telefona TestFlight uygulamasını kurup dener. Şifreleme sorusu çıkarsa: "Yalnızca standart/muaf şifreleme" (Info.plist'te beyan var).
+2. **Apple inceleme için deneme hesabı** (KULLANICI): https://usogt.github.io/Puanto/ adresinde yeni hesap
+   (öneri: `usouygulama+apple@gmail.com`), şifreyi kullanıcı belirler → onay maili → "Firma sahibiyim", firma "Yılmaz Yapı İnşaat"
+   → Ayarlar → **Masaüstü yedeğini aktar** → `docs/ornek-veri/Puanto-ornek-veri.db` (bu depoda; ekran görüntülerindeki örnek veri).
+3. App Store Connect → sürüm sayfası → **App Review Information**: deneme hesabının e-posta/şifresi ve kullanıcının iletişim bilgileri (KULLANICI yazar) → Save.
+4. **Gizlilik formunu Publish**, sürüm sayfasında **Build** bölümünden yüklenen derlemeyi seç, **Add for Review → Submit**.
+5. **Gmail SMTP** (KULLANICI): Supabase → Authentication → Emails → SMTP. Host `smtp.gmail.com`, port 465,
+   kullanıcı/gönderen `usouygulama@gmail.com`, gönderen adı `Puanto`, şifre = Gmail **uygulama şifresi**
+   (2 adımlı doğrulama açılınca oluşturulur; kullanıcı kendisi yapıştırır). Sonra `supabase/mail-sablonlari.md`'deki
+   Türkçe şablonlar yerleştirilir ve saatlik mail sınırı yükseltilir.
+6. **Gerçek kullanıcı denemesi**: kayıt → firma oluştur → şef firma koduyla katılır.
+7. **Avukat kontrolü**: kayıt formundaki açık rıza metni ve `src/renderer/public/gizlilik.html`.
+8. Android Play Store (isteğe bağlı): Play Console hesabı + imza anahtarı + 4 Secret (`docs/TELEFON.md`).
+
+## 9. Bilinen notlar
+
+- GitHub Actions'ta Node 20 uyarısı var (checkout@v4, setup-node@v4); şimdilik zararsız, ileride v5'e geçilebilir.
+- Supabase varsayılan mail servisi saatte birkaç mail gönderir; SMTP kurulana kadar kayıt onay mailleri gecikebilir.
+- İç adlarda "eromec" geçer (`window.eromec`, `EROMEC_*`, `eromec.db`); bilerek değiştirilmedi.
+- Masaüstü ilk açılışta eski `%APPDATA%\EroMec` verisini yeni klasöre kopyalar.
