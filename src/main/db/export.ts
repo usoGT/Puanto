@@ -30,11 +30,13 @@ function csvCell(v: string | number): string {
 export type SummaryRow = { label: string; kurus: number | null; note: string; strong?: boolean; section?: boolean };
 
 export function costRows(s: Summary): SummaryRow[] {
+  // Raporda seçilmeyen kalemler (personel maliyeti / mesailer) hiç gösterilmez.
+  const parts = [!s.laborExcluded && 'Personel', !s.overtimeExcluded && 'Mesai', 'Diğer'].filter(Boolean).join(' + ');
   return [
-    { label: 'Personel maliyeti (puantajdan)', kurus: s.costLaborKurus, note: `toplam ${String(s.costLaborDays).replace('.', ',')} ücretli adam-gün · aylık maaş ÷ 30 × işaretlenen gün` },
-    { label: 'Mesai maliyeti (mesai kayıtlarından)', kurus: s.costOvertimeKurus, note: 'Saat × saatlik ücret' },
+    ...(s.laborExcluded ? [] : [{ label: 'Personel maliyeti (puantajdan)', kurus: s.costLaborKurus, note: `toplam ${String(s.costLaborDays).replace('.', ',')} ücretli adam-gün · aylık maaş ÷ 30 × işaretlenen gün` }]),
+    ...(s.overtimeExcluded ? [] : [{ label: 'Mesai maliyeti (mesai kayıtlarından)', kurus: s.costOvertimeKurus, note: 'Saat × saatlik ücret' }]),
     { label: 'Diğer giderler', kurus: s.costOtherKurus, note: 'Maaş ve ek mesai dışındaki giderler' },
-    { label: 'TOPLAM MALİYET', kurus: s.costTotalKurus, note: 'Personel + Mesai + Diğer', strong: true },
+    { label: 'TOPLAM MALİYET', kurus: s.costTotalKurus, note: parts, strong: true },
   ];
 }
 
@@ -76,12 +78,14 @@ export function buildReportCsv(d: ReportData): string {
   for (const e of d.expenses) {
     row(formatDate(e.date), e.siteName ?? '', e.name, e.categoryName, csvAmount(e.amountKurus), e.isPaid ? 'Ödendi' : 'Ödenmedi', e.description);
   }
+  if (!d.summary.overtimeExcluded) {
   row('');
   row('MESAİLER');
   row('Çalışan', 'Şantiye', 'Tarih', 'Başlangıç', 'Bitiş', 'Mola (dk)', 'Toplam saat', `Saatlik ücret (${sym})`, `Tutar (${sym})`, 'Açıklama');
   for (const o of d.overtime) {
     row(o.employeeName, o.siteName ?? '', formatDate(o.date), o.startTime, o.endTime, o.breakMinutes, formatHoursDecimal(o.workedMinutes),
       csvAmount(o.hourlyRateKurus), csvAmount(o.totalKurus), o.description);
+  }
   }
   // UTF-8 BOM: Excel'in Türkçe karakterleri doğru göstermesi için.
   return '﻿' + lines.join('\r\n') + '\r\n';
@@ -124,7 +128,7 @@ export function buildReportHtml(d: ReportData): string {
 <h2>Özet</h2><table><tr><th>Kalem</th><th class="num">Tutar</th><th>Not</th></tr>${sumRows}</table>
 <h2>Giderler (${d.expenses.length})</h2>
 ${d.expenses.length ? `<table><tr><th>Tarih</th><th>Şantiye</th><th>Gider adı</th><th>Kategori</th><th class="num">Tutar</th><th>Durum</th><th>Açıklama</th></tr>${exp}</table>` : '<p class="empty">Bu dönemde gider kaydı yok.</p>'}
-<h2>Mesailer (${d.overtime.length})</h2>
-${d.overtime.length ? `<table><tr><th>Çalışan</th><th>Şantiye</th><th>Tarih</th><th>Saat</th><th class="num">Mola</th><th class="num">Saat</th><th class="num">Saatlik ücret</th><th class="num">Tutar</th></tr>${ot}</table>` : '<p class="empty">Bu dönemde mesai kaydı yok.</p>'}
+${d.summary.overtimeExcluded ? '' : `<h2>Mesailer (${d.overtime.length})</h2>
+${d.overtime.length ? `<table><tr><th>Çalışan</th><th>Şantiye</th><th>Tarih</th><th>Saat</th><th class="num">Mola</th><th class="num">Saat</th><th class="num">Saatlik ücret</th><th class="num">Tutar</th></tr>${ot}</table>` : '<p class="empty">Bu dönemde mesai kaydı yok.</p>'}`}
 </body></html>`;
 }

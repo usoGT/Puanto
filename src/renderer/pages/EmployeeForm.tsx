@@ -24,6 +24,7 @@ export default function EmployeeForm({ employee, sites, onClose, onSaved }: Prop
     fullName: employee?.fullName ?? '',
     position: employee?.position ?? '',
     startDate: employee?.startDate ?? '',
+    endDate: employee?.endDate ?? '',
     status: employee?.status ?? 'active',
     siteId: employee?.siteId ?? null,
     phone: employee?.phone ?? '',
@@ -70,6 +71,7 @@ export default function EmployeeForm({ employee, sites, onClose, onSaved }: Prop
       monthlySalaryKurus: salary ?? 0,
       overtimeRateKurus: rate ?? 0,
       startDate: f.startDate || null,
+      endDate: f.status === 'left' ? f.endDate || null : null,
       birthDate: f.birthDate || null,
       status: f.status as 'active' | 'left',
     };
@@ -146,7 +148,7 @@ export default function EmployeeForm({ employee, sites, onClose, onSaved }: Prop
           <Field label="Saatlik mesai ücreti" error={errors.rate} hint="Yeni mesai kayıtlarında varsayılan olarak kullanılır.">
             <MoneyInput name="rate" value={rate} invalid={!!errors.rate} onChange={(k, raw) => { setRate(k); setRateRaw(raw); }} />
           </Field>
-          <Field label="İşe başlama tarihi">
+          <Field label="İşe başlama tarihi" hint="Bu tarihten önceki günlere puantaj girilmez.">
             <input name="startDate" type="date" className="input" value={f.startDate} onChange={set('startDate')} />
           </Field>
           <Field label="Durum">
@@ -155,6 +157,11 @@ export default function EmployeeForm({ employee, sites, onClose, onSaved }: Prop
               <option value="left">Ayrıldı</option>
             </select>
           </Field>
+          {f.status === 'left' && (
+            <Field label="İşten ayrılış tarihi" hint="Bu tarihten sonraki günlere puantaj girilmez. Boş bırakılırsa bugün sayılır.">
+              <input name="endDate" type="date" className="input" value={f.endDate} min={f.startDate || undefined} onChange={set('endDate')} />
+            </Field>
+          )}
           <div className="sm:col-span-2">
             <Field label="Notlar"><textarea name="notes" className="input" rows={2} value={f.notes} onChange={set('notes')} maxLength={1000} /></Field>
           </div>

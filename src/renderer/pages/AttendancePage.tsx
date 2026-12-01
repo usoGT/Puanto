@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Clock, Eraser, FileSpreadsheet, FileText, Settings2, Users, Wand2 } from 'lucide-react';
 import type { AttendanceEntry, AttendanceMonth, AttendanceRow, Employee } from '../../shared/types';
-import { attendanceTotals, formatDays, textColorFor, toStatusMap, WEEKDAY_SHORT, type AttendanceStatus } from '../../shared/attendance';
+import { attendanceTotals, employedOn, formatDays, notEmployedReason, textColorFor, toStatusMap, WEEKDAY_SHORT, type AttendanceStatus } from '../../shared/attendance';
 import { MONTH_NAMES, parseIsoDate, todayIso } from '../../shared/dates';
 import { computePay } from '../../shared/payroll';
 import { api } from '../lib/api';
@@ -126,7 +126,9 @@ export default function AttendancePage() {
       return;
     }
     const status = brush === 'erase' ? null : brush;
-    const entries = data.rows.map((r) => ({ employeeId: r.employeeId, date, status }));
+    // İşe girişinden önce / ayrılışından sonra olan çalışanlar atlanır
+    const entries = data.rows.filter((r) => status === null || employedOn(r, date)).map((r) => ({ employeeId: r.employeeId, date, status }));
+    if (entries.length === 0) return;
     applyLocal(entries);
     void commit(entries);
   };
@@ -264,15 +266,22 @@ export default function AttendancePage() {
                       const info = st ? byCode[st] ?? null : null;
                       const dow = parseIsoDate(d).getDay();
                       const ot = r.overtime[d];
+                      // İşe girişten önce / ayrıldıktan sonra: kapalı gün (yalnızca eski kayıt varsa silinebilir)
+                      const closed = notEmployedReason(r, d);
                       return (
                         <td
                           key={d}
                           data-cell={`${r.employeeId}:${d}`}
+                          data-closed={closed ? '' : undefined}
                           // Yalnızca tıklanan hücre işaretlenir; fare basılıyken üzerinden geçilen hücreler değişmez.
-                          onMouseDown={(e) => { e.preventDefault(); startPaint(r.employeeId, d, st); }}
-                          className={`relative h-9 cursor-pointer border border-slate-200 text-center font-bold hover:outline hover:outline-2 hover:outline-brand-500 ${!info && (dow === 0 || dow === 6) ? 'bg-slate-100' : ''}`}
-                          style={info ? { background: info.color, color: textColorFor(info.color) } : undefined}
-                          title={[info?.label, ot ? `Mesai: ${shortHours(ot)} saat` : ''].filter(Boolean).join(' · ') || undefined}
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            if (closed && !(brush === 'erase' && st)) return;
+                            startPaint(r.employeeId, d, st);
+                          }}
+                          className={`relative h-9 border border-slate-200 text-center font-bold ${closed ? 'att-closed cursor-not-allowed' : 'cursor-pointer hover:outline hover:outline-2 hover:outline-brand-500'} ${!info && !closed && (dow === 0 || dow === 6) ? 'bg-slate-100' : ''}`}
+                          style={info ? { background: info.color, color: textColorFor(info.color), opacity: closed ? 0.5 : undefined } : undefined}
+                          title={[closed, info?.label, ot ? `Mesai: ${shortHours(ot)} saat` : ''].filter(Boolean).join(' · ') || undefined}
                         >
                           {info?.short}
                           {ot ? <span data-ot className="absolute right-0 top-0 rounded-bl bg-neutral-950 px-0.5 text-[9px] font-semibold leading-tight text-white ring-1 ring-white/70">{shortHours(ot)}</span> : null}

@@ -4,7 +4,7 @@ import { BrowserWindow, dialog, ipcMain, nativeTheme, type IpcMainInvokeEvent } 
 import fs from 'node:fs';
 import path from 'node:path';
 import { API_METHODS, IPC_PREFIX, type EroMecApi } from '../shared/api';
-import type { AppSettings, IpcResult, SiteFilter } from '../shared/types';
+import type { AppSettings, IpcResult, ReportPick, SiteFilter } from '../shared/types';
 import type { Service } from './db/service';
 import { buildReportCsv, buildReportHtml } from './db/export';
 import { buildAttendanceHtml, buildAttendanceXlsx } from './db/attendance-export';
@@ -40,7 +40,7 @@ export function registerIpc(service: Service, opts: { isTrustedUrl: (url: string
       nativeTheme.themeSource = saved.theme;
       return saved;
     },
-    reportExportCsv: async (a: { from: string; to: string; title: string; expenseIds?: number[] } & SiteFilter, e) => {
+    reportExportCsv: async (a: { from: string; to: string; title: string } & ReportPick & SiteFilter, e) => {
       const data = service.reportData(a?.from, a?.to, String(a?.title ?? 'Rapor'), a);
       const r = await dialog.showSaveDialog(win(e)!, {
         title: 'Raporu CSV olarak kaydet',
@@ -51,7 +51,7 @@ export function registerIpc(service: Service, opts: { isTrustedUrl: (url: string
       fs.writeFileSync(r.filePath, buildReportCsv(data), 'utf8');
       return { saved: true, path: r.filePath };
     },
-    reportExportPdf: async (a: { from: string; to: string; title: string; expenseIds?: number[] } & SiteFilter, e) => {
+    reportExportPdf: async (a: { from: string; to: string; title: string } & ReportPick & SiteFilter, e) => {
       const data = service.reportData(a?.from, a?.to, String(a?.title ?? 'Rapor'), a);
       const r = await dialog.showSaveDialog(win(e)!, {
         title: 'Raporu PDF olarak kaydet',

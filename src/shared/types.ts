@@ -14,6 +14,8 @@ export interface Employee {
   monthlySalaryKurus: number;
   overtimeRateKurus: number; // varsayılan saatlik mesai ücreti
   startDate: string | null;
+  /** İşten ayrılış tarihi: bu tarihten sonraki günlere puantaj girilemez */
+  endDate: string | null;
   status: EmployeeStatus;
   phone: string;
   notes: string;
@@ -39,6 +41,7 @@ export interface EmployeeInput {
   monthlySalaryKurus: number;
   overtimeRateKurus: number;
   startDate: string | null;
+  endDate?: string | null;
   status: EmployeeStatus;
   phone?: string;
   notes?: string;
@@ -192,9 +195,21 @@ export interface SalaryPaymentInput {
   description?: string;
 }
 
+/** Rapor dışa aktarma seçimi: verilmeyen alan = hepsi. Boş dizi = hiçbiri. */
+export interface ReportPick {
+  expenseIds?: number[];
+  overtimeIds?: number[];
+  /** false: puantajdan gelen personel maliyeti rapora girmez */
+  includeLabor?: boolean;
+}
+
 export interface Summary {
   from: string;
   to: string;
+  /** Rapor seçiminde personel maliyeti çıkarıldı */
+  laborExcluded?: boolean;
+  /** Rapor seçiminde hiç mesai kaydı seçilmedi */
+  overtimeExcluded?: boolean;
   siteId?: number;
   companyId?: number;
   salaryKurus: number; // kaydedilmiş maaş ödemeleri (Personel maaşı kategorisi)
@@ -330,6 +345,9 @@ export interface AttendanceRow {
   position: string;
   nationalId: string;
   status: EmployeeStatus;
+  /** İşe giriş / işten ayrılış: bu aralığın dışındaki günlere puantaj girilemez */
+  startDate: string | null;
+  endDate: string | null;
   siteId: number | null;
   siteName: string | null;
   companyName: string | null;

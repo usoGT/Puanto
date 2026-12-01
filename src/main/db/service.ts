@@ -17,7 +17,7 @@ import { restoreBackup } from './backup';
 import type { ReportData } from './export';
 import type {
   EmployeeInput, ExpenseFilter, ExpenseInput, OvertimeFilter, OvertimeInput, SalaryPaymentInput, AppSettings,
-  BulkOvertimeInput, CompanyInput, SiteInput, SiteFilter, DailyReportInput, AttendanceEntry, Category, StatusInput,
+  BulkOvertimeInput, CompanyInput, SiteInput, SiteFilter, ReportPick, DailyReportInput, AttendanceEntry, Category, StatusInput,
 } from '../../shared/types';
 
 const siteFilter = (a: SiteFilter | undefined): SiteFilter => ({ siteId: a?.siteId || undefined, companyId: a?.companyId || undefined });
@@ -115,18 +115,21 @@ export function createService(db: Db) {
     dbInfo: () => ({ path: db.filePath ?? '(bellek)', schemaVersion: getSchemaVersion(db) }),
 
     // Dışa aktarma ve yedekleme yardımcıları (dosya diyaloglarını ana süreç yönetir)
-    /** expenseIds verilirse rapora yalnızca seçilen giderler girer (liste ve toplamlar) */
-    reportData: (from: string, to: string, title: string, filter?: SiteFilter & { expenseIds?: number[] }): ReportData => {
+    /** Seçim (ReportPick) verilirse rapora yalnızca seçilen giderler/mesailer girer (liste ve toplamlar) */
+    reportData: (from: string, to: string, title: string, filter?: SiteFilter & ReportPick): ReportData => {
       const f = siteFilter(filter);
       const ids = Array.isArray(filter?.expenseIds) ? filter!.expenseIds.map(Number) : undefined;
+      const otIds = Array.isArray(filter?.overtimeIds) ? filter!.overtimeIds.map(Number) : undefined;
+      const pick: ReportPick = { expenseIds: ids, overtimeIds: otIds, includeLabor: filter?.includeLabor !== false };
       const all = expenses.listExpenses(db, { from, to, ...f }).reverse();
+      const allOt = overtime.listOvertime(db, { from, to, ...f }).reverse();
       return {
         title,
         scope: scopeLabel(f),
         settings: settings.getSettings(db),
-        summary: reports.summary(db, from, to, f, ids),
+        summary: reports.summary(db, from, to, f, pick),
         expenses: ids ? all.filter((e) => ids.includes(e.id)) : all,
-        overtime: overtime.listOvertime(db, { from, to, ...f }).reverse(),
+        overtime: otIds ? allOt.filter((o) => otIds.includes(o.id)) : allOt,
         generatedAt: new Date(),
       };
     },

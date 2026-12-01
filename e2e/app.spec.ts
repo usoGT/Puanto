@@ -242,9 +242,9 @@ test('Puanto uçtan uca senaryo', async () => {
   await app.evaluate(({ dialog: dlg }, p) => {
     dlg.showSaveDialog = (async () => ({ canceled: false, filePath: p })) as typeof dlg.showSaveDialog;
   }, csvPath);
-  // Önce "Rapora girecek giderler" penceresi açılır; varsayılan olarak hepsi seçilidir
+  // Önce "Rapora girecek kalemler" penceresi açılır; varsayılan olarak hepsi seçilidir
   await page.getByRole('button', { name: 'Excel / CSV olarak kaydet' }).click();
-  const picker = page.getByRole('dialog', { name: 'Rapora girecek giderler' });
+  const picker = page.getByRole('dialog', { name: 'Rapora girecek kalemler' });
   await expect(picker.getByTestId('picker-total')).toHaveText('46.900,00 ₺');
   await picker.getByTestId('picker-confirm').click();
   await expect(page.getByText('Rapor kaydedildi').first()).toBeVisible();
@@ -254,7 +254,7 @@ test('Puanto uçtan uca senaryo', async () => {
   expect(csv).toContain('TOPLAM GİDER;46900,00');
   expect(csv).toContain('Şükrü Öztürk');
 
-  // Hiçbir gider seçilmezse raporda gider listesi boş, gider toplamı 0 olur; diğer giderler maliyetten de düşer
+  // Hiçbir şey seçilmezse: gider listesi boş, mesailer ve personel maliyeti de rapora girmez; bütün toplamlar 0
   const csvNone = path.join(OUT_DIR, 'rapor-gidersiz.csv');
   await app.evaluate(({ dialog: dlg }, p) => {
     dlg.showSaveDialog = (async () => ({ canceled: false, filePath: p })) as typeof dlg.showSaveDialog;
@@ -266,7 +266,9 @@ test('Puanto uçtan uca senaryo', async () => {
   await expect.poll(() => fs.existsSync(csvNone)).toBe(true);
   const csv2 = fs.readFileSync(csvNone, 'utf8');
   expect(csv2).toContain('TOPLAM GİDER;0,00');
-  expect(csv2).toContain('TOPLAM MALİYET;901,00');
+  expect(csv2).toContain('TOPLAM MALİYET;0,00');
+  expect(csv2).not.toContain('MESAİLER');
+  expect(csv2).not.toContain('Personel maliyeti');
 
   await app.evaluate(({ dialog: dlg }, p) => {
     dlg.showSaveDialog = (async () => ({ canceled: false, filePath: p })) as typeof dlg.showSaveDialog;

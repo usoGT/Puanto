@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Eraser, Search } from 'lucide-react';
 import type { AttendanceEntry, AttendanceRow } from '../../shared/types';
-import { textColorFor, WEEKDAY_SHORT, type AttendanceStatus, type StatusDef } from '../../shared/attendance';
+import { textColorFor, WEEKDAY_SHORT, type AttendanceStatus, type StatusDef, employedOn } from '../../shared/attendance';
 import { parseIsoDate } from '../../shared/dates';
 import { api, errorMessage } from '../lib/api';
 import { useApp } from '../lib/context';
@@ -62,6 +62,7 @@ export default function BulkAttendanceForm({ rows, days, statuses, today, siteId
       for (const d of days) {
         if (!dates.has(d)) continue;
         if (onlyEmpty && r.cells[d]) continue;
+        if (status !== 'erase' && !employedOn(r, d)) continue; // işe girişten önce / ayrıldıktan sonra
         out.push({ employeeId: r.employeeId, date: d, status: status === 'erase' ? null : status });
       }
     }

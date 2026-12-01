@@ -319,6 +319,13 @@ export const MIGRATIONS: Migration[] = [
       db.run(`UPDATE employees SET blood_type = '', updated_at = datetime('now') WHERE blood_type <> ''`);
     },
   },
+  {
+    version: 8,
+    name: 'Çalışana işten ayrılış tarihi: giriş öncesi ve ayrılış sonrası günlere puantaj girilmez',
+    up: (db) => {
+      db.exec('ALTER TABLE employees ADD COLUMN end_date TEXT');
+    },
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

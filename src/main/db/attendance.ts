@@ -1,6 +1,7 @@
 // Puantaj: çalışan × gün tablosu.
 import type { AttendanceEntry, AttendanceMonth, AttendanceRow, SiteFilter } from '../../shared/types';
 import type { AttendanceStatus, StatusDef } from '../../shared/attendance';
+import { employedOn, notEmployedReason } from '../../shared/attendance';
 import type { StatusInput } from '../../shared/types';
 import { addDays, formatPeriod, monthRange, parseIsoDate, todayIso } from '../../shared/dates';
 import type { Db } from './connection';
@@ -32,7 +33,7 @@ export function attendanceMonth(db: Db, month: string, filter?: SiteFilter): Att
   const rows = db.all<Omit<AttendanceRow, 'cells' | 'overtime' | 'overtimeMinutes' | 'overtimeKurus'>>(
     `SELECT e.id AS employeeId, e.employee_no AS employeeNo, e.full_name AS fullName, e.position,
             e.monthly_salary_kurus AS monthlySalaryKurus,
-            e.national_id AS nationalId, e.status, e.site_id AS siteId, s.name AS siteName, c.name AS companyName
+            e.national_id AS nationalId, e.status, e.start_date AS startDate, e.end_date AS endDate, e.site_id AS siteId, s.name AS siteName, c.name AS companyName
      FROM employees e LEFT JOIN sites s ON s.id = e.site_id LEFT JOIN companies c ON c.id = s.company_id
      WHERE (e.status = 'active'${ec ? ` AND ${ec.sql}` : ''})
         OR e.id IN (SELECT a.employee_id FROM attendance a WHERE a.date >= ? AND a.date <= ?${ac ? ` AND ${ac.sql}` : ''})
@@ -70,7 +71,10 @@ function siteFor(db: Db, employeeId: number, siteId: number | null | undefined):
   return db.get<{ site_id: number | null }>('SELECT site_id FROM employees WHERE id = ?', [employeeId])?.site_id ?? null;
 }
 
-/** Hücreleri toplu yazar veya temizler. Hepsi tek veritabanı işleminde yapılır. */
+/**
+ * Hücreleri toplu yazar veya temizler. Hepsi tek veritabanı işleminde yapılır.
+ * Çalışanın işe girişinden önceki ve işten ayrılışından sonraki günlere yazılmaz (atlanır); temizlemek serbesttir.
+ */
 export function setAttendance(db: Db, entries: AttendanceEntry[], siteId?: number | null): { changed: number } {
   if (!Array.isArray(entries) || entries.length === 0) fail('Değiştirilecek hücre yok.');
   if (entries.length > 20000) fail('Tek seferde çok fazla hücre değiştirilemez.');
@@ -81,11 +85,17 @@ export function setAttendance(db: Db, entries: AttendanceEntry[], siteId?: numbe
     if (e.status !== null && !known.has(e.status)) fail('Geçersiz puantaj durumu.');
     return { employeeId, date, status: e.status };
   });
-  const knownEmp = new Set(db.all<{ id: number }>('SELECT id FROM employees').map((r) => r.id));
-  if (checked.some((e) => !knownEmp.has(e.employeeId))) fail('Seçilen çalışanlardan biri bulunamadı.');
+  const emps = new Map(db.all<{ id: number; startDate: string | null; endDate: string | null }>(
+    'SELECT id, start_date AS startDate, end_date AS endDate FROM employees').map((r) => [r.id, r]));
+  if (checked.some((e) => !emps.has(e.employeeId))) fail('Seçilen çalışanlardan biri bulunamadı.');
+  const allowed = checked.filter((e) => e.status === null || employedOn(emps.get(e.employeeId)!, e.date));
+  if (allowed.length === 0) {
+    const e = checked[0];
+    fail(`${notEmployedReason(emps.get(e.employeeId)!, e.date) ?? 'Bu gün'} puantaj girilemez.`);
+  }
   let changed = 0;
   db.tx(() => {
-    for (const e of checked) {
+    for (const e of allowed) {
       if (e.status === null) {
         changed += db.run('DELETE FROM attendance WHERE employee_id = ? AND date = ?', [e.employeeId, e.date]).changes;
       } else {
@@ -97,7 +107,7 @@ export function setAttendance(db: Db, entries: AttendanceEntry[], siteId?: numbe
         changed++;
       }
     }
-    const months = [...new Set(checked.map((e) => e.date.slice(0, 7)))].map(formatPeriod).join(', ');
+    const months = [...new Set(allowed.map((e) => e.date.slice(0, 7)))].map(formatPeriod).join(', ');
     logActivity(db, 'attendance', null, 'update', `Puantaj güncellendi: ${changed} hücre (${months})`);
   });
   return { changed };
@@ -105,7 +115,7 @@ export function setAttendance(db: Db, entries: AttendanceEntry[], siteId?: numbe
 
 /**
  * Boş hücreleri doldurur: pazartesi–cuma (ve isteğe bağlı cumartesi) "Çalıştı", diğer günler "Hafta tatili".
- * Dolu hücrelere dokunmaz; çalışanın işe başlama tarihinden önceki günler atlanır.
+ * Dolu hücrelere dokunmaz; çalışanın işe başlamadan önceki ve ayrıldıktan sonraki günleri atlanır.
  */
 export function fillAttendance(
   db: Db,
@@ -117,13 +127,13 @@ export function fillAttendance(
   const entries: AttendanceEntry[] = [];
   for (const employeeIdRaw of args.employeeIds) {
     const employeeId = id(employeeIdRaw, 'Çalışan');
-    const emp = db.get<{ start_date: string | null }>('SELECT start_date FROM employees WHERE id = ?', [employeeId]);
+    const emp = db.get<{ start_date: string | null; end_date: string | null }>('SELECT start_date, end_date FROM employees WHERE id = ?', [employeeId]);
     if (!emp) fail('Seçilen çalışanlardan biri bulunamadı.');
     const filled = new Set(
       db.all<{ date: string }>('SELECT date FROM attendance WHERE employee_id = ? AND date >= ? AND date <= ?', [employeeId, days[0], days[days.length - 1]]).map((r) => r.date),
     );
     for (const d of days) {
-      if (filled.has(d) || (args.untilToday && d > today) || (emp.start_date && d < emp.start_date)) continue;
+      if (filled.has(d) || (args.untilToday && d > today) || !employedOn({ startDate: emp.start_date, endDate: emp.end_date }, d)) continue;
       const dow = parseIsoDate(d).getDay();
       const work = dow >= 1 && dow <= 5 ? true : dow === 6 ? args.workSaturday : false;
       entries.push({ employeeId, date: d, status: work ? 'X' : 'H' });

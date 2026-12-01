@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Banknote, FileDown, FileText } from 'lucide-react';
 import type { PageId } from '../App';
 import { formatPeriod } from '../../shared/dates';
-import type { Summary } from '../../shared/types';
+import type { ReportPick, Summary } from '../../shared/types';
 import { formatDate, MONTH_NAMES, monthRange, todayIso, weekRange } from '../../shared/dates';
 import { formatMinutes } from '../../shared/overtime';
 import { formatDays } from '../../shared/attendance';
@@ -77,11 +77,11 @@ export default function ReportsPage({ onNavigate }: { onNavigate?: (p: PageId) =
   const filter = useMemo(() => scopeToFilter(scope), [scope]);
   const closePicker = useCallback(() => setPicking(null), []);
 
-  const exportAs = async (kind: 'csv' | 'pdf', expenseIds?: number[]) => {
+  const exportAs = async (kind: 'csv' | 'pdf', pick: ReportPick = {}) => {
     if (!data || busy) return;
     setBusy(true);
     try {
-      const args = { ...range, ...scopeToFilter(scope), title: fullTitle, expenseIds };
+      const args = { ...range, ...scopeToFilter(scope), title: fullTitle, ...pick };
       const r = kind === 'csv' ? await api.reportExportCsv(args) : await api.reportExportPdf(args);
       if (r.saved) toast(`Rapor kaydedildi: ${r.path}`);
     } catch (e) {
@@ -242,7 +242,8 @@ export default function ReportsPage({ onNavigate }: { onNavigate?: (p: PageId) =
       )}
       {picking && (
         <ReportExpensePicker kind={picking} range={range} filter={filter} onClose={closePicker}
-          onConfirm={(ids) => { const k = picking; setPicking(null); void exportAs(k, ids); }} />
+          laborKurus={data?.costLaborKurus ?? 0} laborDays={data?.costLaborDays ?? 0}
+          onConfirm={(pick) => { const k = picking; setPicking(null); void exportAs(k, pick); }} />
       )}
     </div>
   );

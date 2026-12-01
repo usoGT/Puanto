@@ -8,7 +8,7 @@ import { ScopeSelect } from '../components/SiteSelect';
 import type { AttendanceMonth, Category, Dashboard, Employee, Expense, PayrollMonth, Site, Summary } from '../../shared/types';
 import { formatDate, formatDateTime, monthRange, todayIso, MONTH_NAMES } from '../../shared/dates';
 import { formatMinutes } from '../../shared/overtime';
-import { textColorFor, toStatusMap } from '../../shared/attendance';
+import { textColorFor, toStatusMap, employedOn } from '../../shared/attendance';
 import { api } from '../lib/api';
 import { useApp } from '../lib/context';
 import PageHeader from '../components/PageHeader';
@@ -105,7 +105,7 @@ export default function DashboardPage({ onNavigate }: { onNavigate: (p: PageId) 
   // Bugünkü puantaj
   const statusMap = toStatusMap(x.attendance.statuses);
   const activeRows = x.attendance.rows.filter((r) => r.status === 'active');
-  const unmarked = activeRows.filter((r) => !r.cells[today]);
+  const unmarked = activeRows.filter((r) => !r.cells[today] && employedOn(r, today));
   const todayCounts = new Map<string, number>();
   for (const r of activeRows) if (r.cells[today]) todayCounts.set(r.cells[today], (todayCounts.get(r.cells[today]) ?? 0) + 1);
   const markRest = async () => {

@@ -8,7 +8,7 @@ import { createService } from '../main/db/service';
 import { UserError } from '../main/db/validation';
 import { API_METHODS, type EroMecApi } from '../shared/api';
 import { formatPeriod, todayIso } from '../shared/dates';
-import type { AppSettings, SiteFilter, ThemeMode } from '../shared/types';
+import type { AppSettings, ReportPick, SiteFilter, ThemeMode } from '../shared/types';
 import type { CopyMeta, EroMecHost } from '../shared/host';
 import { READ_METHODS } from '../shared/api';
 import { getSupabase, SERVER_CONFIGURED } from '../renderer/lib/auth';
@@ -386,12 +386,12 @@ Tekrar aktarılırsa yarıda kalan kısımdaki bazı kayıtlar (gider, mesai) ç
     copyTimer = setTimeout(() => void saveCopyNow(), 2000);
   };
   const extra: Partial<Record<keyof EroMecApi, Handler>> = {
-    reportExportCsv: async (a: { from: string; to: string; title: string; expenseIds?: number[] } & SiteFilter) => {
+    reportExportCsv: async (a: { from: string; to: string; title: string } & ReportPick & SiteFilter) => {
       const { buildReportCsv } = await import('../main/db/export');
       const data = service.reportData(a?.from, a?.to, String(a?.title ?? 'Rapor'), a);
       return deliver(`${safeFileName(`Puanto ${data.title}`)}.csv`, buildReportCsv(data), 'text/csv;charset=utf-8');
     },
-    reportExportPdf: async (a: { from: string; to: string; title: string; expenseIds?: number[] } & SiteFilter) => {
+    reportExportPdf: async (a: { from: string; to: string; title: string } & ReportPick & SiteFilter) => {
       const { buildReportHtml } = await import('../main/db/export');
       const data = service.reportData(a?.from, a?.to, String(a?.title ?? 'Rapor'), a);
       return deliverPdf(`${safeFileName(`Puanto ${data.title}`)}.pdf`, buildReportHtml(data));

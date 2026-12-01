@@ -4,7 +4,7 @@ import type {
   AppSettings, Category, CreateResult, Dashboard, Employee, EmployeeDetail, EmployeeInput,
   Expense, ExpenseFilter, ExpenseInput, OvertimeFilter, OvertimeInput, OvertimeRecord,
   OvertimeTotals, SalaryPaymentInput, Summary, ActivityEntry, BulkOvertimeInput, BulkOvertimeResult,
-  Company, CompanyInput, Site, SiteInput, SiteFilter, DailyReport, DailyReportInput, CalendarDay, DayDetail,
+  Company, CompanyInput, Site, SiteInput, SiteFilter, ReportPick, DailyReport, DailyReportInput, CalendarDay, DayDetail,
   AttendanceMonth, AttendanceEntry, PayrollMonth, StatusInput,
 } from './types';
 import type { StatusDef } from './attendance';
@@ -68,8 +68,8 @@ export interface EroMecApi {
   dashboard(args: string | ({ today: string } & SiteFilter)): Promise<Dashboard>;
   summary(args: { from: string; to: string } & SiteFilter): Promise<Summary>;
   activityList(limit: number): Promise<ActivityEntry[]>;
-  reportExportCsv(args: { from: string; to: string; title: string; expenseIds?: number[] } & SiteFilter): Promise<{ saved: boolean; path?: string }>;
-  reportExportPdf(args: { from: string; to: string; title: string; expenseIds?: number[] } & SiteFilter): Promise<{ saved: boolean; path?: string }>;
+  reportExportCsv(args: { from: string; to: string; title: string } & ReportPick & SiteFilter): Promise<{ saved: boolean; path?: string }>;
+  reportExportPdf(args: { from: string; to: string; title: string } & ReportPick & SiteFilter): Promise<{ saved: boolean; path?: string }>;
 
   settingsGet(): Promise<AppSettings>;
   settingsSave(s: AppSettings): Promise<AppSettings>;

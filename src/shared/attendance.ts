@@ -66,3 +66,15 @@ export const formatDays = (n: number) => n.toLocaleString('tr-TR', { maximumFrac
 export const WEEKDAY_SHORT = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
 
 export const DAY_VALUE_LABEL: Record<number, string> = { 2: 'Tam gün (1)', 1: 'Yarım gün (0,5)', 0: 'Sayılmaz (0)' };
+
+/** Çalışan o gün işte mi: işe giriş tarihinden önce ve ayrılış tarihinden sonra puantaj girilemez. */
+export function employedOn(e: { startDate?: string | null; endDate?: string | null }, date: string): boolean {
+  return (!e.startDate || date >= e.startDate) && (!e.endDate || date <= e.endDate);
+}
+
+/** Puantajı kapalı günün açıklaması (hücre ipucu) */
+export function notEmployedReason(e: { startDate?: string | null; endDate?: string | null }, date: string): string | null {
+  if (e.startDate && date < e.startDate) return 'İşe girişten önce';
+  if (e.endDate && date > e.endDate) return 'İşten ayrıldıktan sonra';
+  return null;
+}

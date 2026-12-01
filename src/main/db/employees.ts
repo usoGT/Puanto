@@ -6,11 +6,12 @@ import { listExpenses } from './expenses';
 import { fail, id, kurus, optionalIsoDate, requiredText, text, trKey } from './validation';
 import { optionalSiteId } from './sites';
 import { isValidIban, isValidNationalId, normalizeIban } from '../../shared/identity';
+import { todayIso } from '../../shared/dates';
 
 const SELECT = `
   SELECT e.id, e.employee_no AS employeeNo, e.full_name AS fullName, e.position,
          e.monthly_salary_kurus AS monthlySalaryKurus, e.overtime_rate_kurus AS overtimeRateKurus,
-         e.start_date AS startDate, e.status, e.phone, e.notes,
+         e.start_date AS startDate, e.end_date AS endDate, e.status, e.phone, e.notes,
          e.site_id AS siteId, s.name AS siteName, c.name AS companyName,
          e.national_id AS nationalId, e.iban, e.bank_name AS bankName, e.birth_date AS birthDate,
          e.address, e.blood_type AS bloodType, e.emergency_name AS emergencyName,
@@ -20,11 +21,11 @@ const SELECT = `
   LEFT JOIN sites s ON s.id = e.site_id
   LEFT JOIN companies c ON c.id = s.company_id`;
 
-type Validated = Required<Omit<EmployeeInput, 'siteId' | 'startDate' | 'birthDate'>> & {
-  siteId: number | null; startDate: string | null; birthDate: string | null;
+type Validated = Required<Omit<EmployeeInput, 'siteId' | 'startDate' | 'endDate' | 'birthDate'>> & {
+  siteId: number | null; startDate: string | null; endDate: string | null; birthDate: string | null;
 };
 
-function validate(db: Db, input: EmployeeInput): Validated {
+function validate(db: Db, input: EmployeeInput, existingEndDate: string | null = null): Validated {
   if (!input || typeof input !== 'object') fail('Çalışan bilgileri eksik.');
   const status = input.status === 'left' ? 'left' : 'active';
   const nationalId = text(input.nationalId, 11);
@@ -33,7 +34,15 @@ function validate(db: Db, input: EmployeeInput): Validated {
   if (iban && !isValidIban(iban)) fail('IBAN geçersiz. TR ile başlayan 26 karakterlik IBAN girin (ör. TR12 0006 1005 1978 6457 8413 26).');
   // Kan grubu (özel nitelikli veri) artık tutulmuyor: gelen değer yok sayılır, sütun hep boş kalır.
   const bloodType = '';
+  const startDate = optionalIsoDate(input.startDate, 'İşe başlama tarihi');
+  // endDate hiç gönderilmediyse (eski istemci) kayıttaki değer korunur.
+  let endDate = input.endDate === undefined ? existingEndDate : optionalIsoDate(input.endDate, 'İşten ayrılış tarihi');
+  // "Ayrıldı" seçilip tarih girilmediyse bugün ayrılmış sayılır; tekrar aktif yapılınca ayrılış tarihi kalkar.
+  if (status === 'left' && !endDate) endDate = todayIso();
+  if (status === 'active') endDate = null;
+  if (startDate && endDate && endDate < startDate) fail('İşten ayrılış tarihi işe başlama tarihinden önce olamaz.');
   return {
+    endDate,
     siteId: optionalSiteId(db, input.siteId),
     nationalId,
     iban,
@@ -48,7 +57,7 @@ function validate(db: Db, input: EmployeeInput): Validated {
     position: requiredText(input.position, 'Görev', 100),
     monthlySalaryKurus: kurus(input.monthlySalaryKurus ?? 0, 'Aylık maaş'),
     overtimeRateKurus: kurus(input.overtimeRateKurus ?? 0, 'Saatlik mesai ücreti'),
-    startDate: optionalIsoDate(input.startDate, 'İşe başlama tarihi'),
+    startDate,
     status,
     phone: text(input.phone, 30),
     notes: text(input.notes, 1000),
@@ -85,8 +94,8 @@ function checkNationalIdUnique(db: Db, nationalId: string, selfId?: number) {
   if (other && other.id !== selfId) fail(`Bu T.C. kimlik numarası zaten "${other.full_name}" adına kayıtlı.`);
 }
 
-const EXTRA_COLS = 'site_id, national_id, iban, bank_name, birth_date, address, blood_type, emergency_name, emergency_phone, sgk_no';
-const extraValues = (v: Validated) => [v.siteId, v.nationalId, v.iban, v.bankName, v.birthDate, v.address, v.bloodType, v.emergencyName, v.emergencyPhone, v.sgkNo];
+const EXTRA_COLS = 'end_date, site_id, national_id, iban, bank_name, birth_date, address, blood_type, emergency_name, emergency_phone, sgk_no';
+const extraValues = (v: Validated) => [v.endDate, v.siteId, v.nationalId, v.iban, v.bankName, v.birthDate, v.address, v.bloodType, v.emergencyName, v.emergencyPhone, v.sgkNo];
 
 export function createEmployee(db: Db, raw: EmployeeInput, force = false): CreateResult<Employee> {
   const input = validate(db, raw);
@@ -100,7 +109,7 @@ export function createEmployee(db: Db, raw: EmployeeInput, force = false): Creat
   const newId = db.tx(() => {
     const { lastId } = db.run(
       `INSERT INTO employees (employee_no, full_name, position, monthly_salary_kurus, overtime_rate_kurus, start_date, status, phone, notes, ${EXTRA_COLS})
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [nextEmployeeNo(db), input.fullName, input.position, input.monthlySalaryKurus, input.overtimeRateKurus,
         input.startDate, input.status, input.phone, input.notes, ...extraValues(input)],
     );
@@ -112,14 +121,14 @@ export function createEmployee(db: Db, raw: EmployeeInput, force = false): Creat
 
 export function updateEmployee(db: Db, employeeId: number, raw: EmployeeInput): Employee {
   const existing = getEmployee(db, employeeId);
-  const input = validate(db, raw);
+  const input = validate(db, raw, existing.endDate);
   checkNationalIdUnique(db, input.nationalId, existing.id);
   db.tx(() => {
     // Not: Maaş veya saatlik ücret değişikliği geçmiş mesai kayıtlarını ETKİLEMEZ;
     // her mesai kaydı kendi ücretini ve tutarını saklar.
     db.run(
       `UPDATE employees SET full_name = ?, position = ?, monthly_salary_kurus = ?, overtime_rate_kurus = ?,
-         start_date = ?, status = ?, phone = ?, notes = ?, site_id = ?, national_id = ?, iban = ?, bank_name = ?,
+         start_date = ?, status = ?, phone = ?, notes = ?, end_date = ?, site_id = ?, national_id = ?, iban = ?, bank_name = ?,
          birth_date = ?, address = ?, blood_type = ?, emergency_name = ?, emergency_phone = ?, sgk_no = ?,
          updated_at = datetime('now') WHERE id = ?`,
       [input.fullName, input.position, input.monthlySalaryKurus, input.overtimeRateKurus, input.startDate,
@@ -134,7 +143,11 @@ export function setEmployeeStatus(db: Db, employeeId: number, status: EmployeeSt
   const e = getEmployee(db, employeeId);
   if (status !== 'active' && status !== 'left') fail('Geçersiz durum.');
   db.tx(() => {
-    db.run(`UPDATE employees SET status = ?, updated_at = datetime('now') WHERE id = ?`, [status, e.id]);
+    // Ayrıldı: ayrılış tarihi yoksa bugün; tekrar aktif: ayrılış tarihi kalkar.
+    db.run(
+      `UPDATE employees SET status = ?, end_date = CASE WHEN ? = 'left' THEN COALESCE(end_date, ?) ELSE NULL END, updated_at = datetime('now') WHERE id = ?`,
+      [status, status, todayIso(), e.id],
+    );
     logActivity(db, 'employee', e.id, 'update',
       status === 'left' ? `Çalışan ayrıldı olarak işaretlendi: ${e.fullName}` : `Çalışan tekrar aktif yapıldı: ${e.fullName}`);
   });

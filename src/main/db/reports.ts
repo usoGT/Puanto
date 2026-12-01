@@ -9,7 +9,7 @@
 //  * "Ek mesai" kategorisindeki gider kayıtları mesai ödemesinin takibi içindir; mesai maliyeti
 //    zaten mesai kayıtlarından geldiği için TOPLAM GİDERE İKİNCİ KEZ EKLENMEZ, ayrıca gösterilir.
 //  * Ödenen / ödenmemiş tutarlar Giderler tablosundaki kayıtların ödeme durumundan hesaplanır.
-import type { Dashboard, SiteFilter, Summary } from '../../shared/types';
+import type { Dashboard, ReportPick, SiteFilter, Summary } from '../../shared/types';
 import { dayRange, monthRange, weekRange } from '../../shared/dates';
 import type { Db } from './connection';
 import { listActivity } from './activity';
@@ -18,22 +18,30 @@ import { siteCondition } from './sites';
 import { payrollMonth } from './payroll';
 import { addDays } from '../../shared/dates';
 
+const idList = (xs?: number[]) => (Array.isArray(xs) ? xs.map(Number).filter((n) => Number.isInteger(n) && n > 0) : null);
+
 /**
- * expenseIds verilirse (rapor için gider seçimi) yalnızca o gider kayıtları sayılır; boş dizi = hiç gider.
- * Verilmezse dönemdeki bütün giderler sayılır.
+ * pick verilirse (rapor dışa aktarmadaki seçim) yalnızca seçilen gider ve mesai kayıtları sayılır (boş dizi = hiçbiri);
+ * includeLabor false ise puantajdan gelen personel maliyeti de girmez. Verilmezse dönemdeki her şey sayılır.
  */
-export function summary(db: Db, fromRaw: string, toRaw: string, filter?: SiteFilter, expenseIds?: number[]): Summary {
+export function summary(db: Db, fromRaw: string, toRaw: string, filter?: SiteFilter, pick?: ReportPick): Summary {
   const from = isoDate(fromRaw, 'Başlangıç tarihi');
   const to = isoDate(toRaw, 'Bitiş tarihi');
   if (from > to) fail('Başlangıç tarihi bitiş tarihinden sonra olamaz.');
   // Şantiye/firma seçildiyse yalnızca o şantiyelere ait gider ve mesailer sayılır.
   const site = siteCondition('x', filter);
-  const pick = expenseIds ? expenseIds.map(Number).filter((n) => Number.isInteger(n) && n > 0) : null;
-  const pickSql = pick ? (pick.length ? `x.id IN (${pick.join(',')})` : '0') : null;
+  const expPick = idList(pick?.expenseIds);
+  const pickSql = expPick ? (expPick.length ? `x.id IN (${expPick.join(',')})` : '0') : null;
+  const otPick = idList(pick?.overtimeIds);
+  const includeLabor = pick?.includeLabor !== false;
   const xs = site || pickSql
     ? { sql: [site?.sql, pickSql].filter(Boolean).join(' AND '), params: site?.params ?? [] }
     : null;
-  const os = siteCondition('o', filter);
+  const site0 = siteCondition('o', filter);
+  const otPickSql = otPick ? (otPick.length ? `o.id IN (${otPick.join(',')})` : '0') : null;
+  const os = site0 || otPickSql
+    ? { sql: [site0?.sql, otPickSql].filter(Boolean).join(' AND '), params: site0?.params ?? [] }
+    : null;
 
   const byCat = db.all<{ name: string; kind: Summary['byCategory'][number]['kind']; kurus: number; paid: number; unpaid: number; cnt: number }>(
     `SELECT c.name, c.kind, COALESCE(SUM(x.amount_kurus),0) AS kurus,
@@ -60,7 +68,7 @@ export function summary(db: Db, fromRaw: string, toRaw: string, filter?: SiteFil
   let pendingSalaryKurus = 0;
   let pendingSalaryCount = 0;
   const pendingMonths: string[] = [];
-  for (let m = from.slice(0, 7); `${m}-01` <= to; m = addDays(monthRange(`${m}-01`).to, 1).slice(0, 7)) {
+  for (let m = from.slice(0, 7); includeLabor && `${m}-01` <= to; m = addDays(monthRange(`${m}-01`).to, 1).slice(0, 7)) {
     const r = monthRange(`${m}-01`);
     if (r.from < from || r.to > to) continue;
     const pending = payrollMonth(db, m, filter).rows.filter((x) => !x.saved && x.live.normalKurus > 0);
@@ -74,7 +82,7 @@ export function summary(db: Db, fromRaw: string, toRaw: string, filter?: SiteFil
   const ac = siteCondition('a', filter);
   let costLaborKurus = 0;
   let laborHalf = 0;
-  for (const r of db.all<{ h: number; sal: number }>(
+  if (includeLabor) for (const r of db.all<{ h: number; sal: number }>(
     `SELECT SUM(st.paid_half) AS h, COALESCE(p.monthly_salary_kurus, e.monthly_salary_kurus) AS sal
      FROM attendance a
      JOIN attendance_statuses st ON st.code = a.status
@@ -93,6 +101,8 @@ export function summary(db: Db, fromRaw: string, toRaw: string, filter?: SiteFil
   return {
     from,
     to,
+    ...(includeLabor ? {} : { laborExcluded: true }),
+    ...(otPick && otPick.length === 0 ? { overtimeExcluded: true } : {}),
     costLaborKurus,
     costLaborDays: laborHalf / 2,
     costOvertimeKurus: ot.k,

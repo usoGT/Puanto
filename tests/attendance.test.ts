@@ -22,6 +22,33 @@ async function setup() {
   return { svc, main, other, siteA, siteB, a, b, c };
 }
 
+describe('işe giriş / ayrılış tarihleri', () => {
+  it('girişten önceki ve ayrılıştan sonraki günlere puantaj yazılmaz; silmek serbest', async () => {
+    const { svc, b } = await setup(); // b: 10.10.2026'da başladı
+    const left = svc.employeeUpdate({ id: b.id, input: emp({ fullName: 'Şükrü Öz', startDate: '2026-10-10', status: 'left', endDate: '2026-10-20' }) });
+    expect(left).toMatchObject({ startDate: '2026-10-10', endDate: '2026-10-20', status: 'left' });
+
+    const r = svc.attendanceSet({ entries: ['2026-10-09', '2026-10-10', '2026-10-20', '2026-10-21'].map((date) => ({ employeeId: b.id, date, status: 'X' as const })) });
+    expect(r.changed).toBe(2);
+    const row = svc.attendanceMonth({ month: '2026-10' }).rows.find((x) => x.employeeId === b.id)!;
+    expect(Object.keys(row.cells).sort()).toEqual(['2026-10-10', '2026-10-20']);
+    expect(row).toMatchObject({ startDate: '2026-10-10', endDate: '2026-10-20' });
+    expect(() => svc.attendanceSet({ entries: [{ employeeId: b.id, date: '2026-10-25', status: 'X' }] })).toThrow(/ayrıldıktan sonra/);
+    expect(() => svc.attendanceSet({ entries: [{ employeeId: b.id, date: '2026-10-01', status: 'X' }] })).toThrow(/girişten önce/);
+
+    // Boş günleri doldur da aralığın dışına yazmaz
+    svc.attendanceFill({ month: '2026-10', employeeIds: [b.id], workSaturday: true, untilToday: false, today: '2026-10-31' });
+    const filled = Object.keys(svc.attendanceMonth({ month: '2026-10' }).rows.find((x) => x.employeeId === b.id)!.cells);
+    expect(filled.every((d) => d >= '2026-10-10' && d <= '2026-10-20')).toBe(true);
+    expect(filled).toHaveLength(11);
+
+    // Ayrılış tarihi başlangıçtan önce olamaz; tekrar aktif yapılınca ayrılış tarihi kalkar
+    expect(() => svc.employeeUpdate({ id: b.id, input: emp({ fullName: 'Şükrü Öz', startDate: '2026-10-10', status: 'left', endDate: '2026-10-01' }) })).toThrow(/ayrılış tarihi/);
+    expect(svc.employeeSetStatus({ id: b.id, status: 'active' }).endDate).toBeNull();
+    expect(svc.employeeSetStatus({ id: b.id, status: 'left' }).endDate).not.toBeNull();
+  });
+});
+
 describe('puantaj', () => {
   it('toplamlar yarım günü 0,5 sayar', () => {
     const t = attendanceTotals({ '2026-10-01': 'X', '2026-10-02': 'Y', '2026-10-03': 'Y', '2026-10-04': 'H', '2026-10-05': 'R' }, STM);
@@ -35,8 +62,8 @@ describe('puantaj', () => {
     expect(svc.attendanceSet({ entries: [
       { employeeId: a.id, date: '2026-10-01', status: 'X' },
       { employeeId: a.id, date: '2026-10-02', status: 'R' },
-      { employeeId: b.id, date: '2026-10-01', status: 'Y' },
-    ] }).changed).toBe(3);
+      { employeeId: b.id, date: '2026-10-01', status: 'Y' }, // b 10.10'da işe başladı: atlanır
+    ] }).changed).toBe(2);
     svc.attendanceSet({ entries: [{ employeeId: a.id, date: '2026-10-02', status: 'I' }] }); // günceller
     svc.attendanceSet({ entries: [{ employeeId: b.id, date: '2026-10-01', status: null }] }); // temizler
     const m = svc.attendanceMonth({ month: '2026-10' });
