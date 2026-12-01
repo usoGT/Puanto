@@ -1,5 +1,5 @@
 // App Store ekran görüntüleri: çevrimdışı masaüstü derlemesini (EROMEC_OFFLINE=1 npm run build) örnek verilerle,
-// iPhone 6,9" boyutunda (440×956, 3x = 1320×2868 piksel) açar ve ekranların görüntüsünü alır.
+// iPhone 6,3" boyutunda (402×874, 3x = 1206×2622 piksel; App Store Connect'in istediği ana boyut) açar ve ekranların görüntüsünü alır.
 // Kullanım: node scripts/store-shots.mjs <çıktı klasörü>
 import { _electron as electron } from '@playwright/test';
 import fs from 'node:fs';
@@ -17,9 +17,9 @@ const app = await electron.launch({
   env: { ...process.env, EROMEC_DATA_DIR: DATA_DIR, VITE_DEV_SERVER_URL: '' },
 });
 const page = await app.firstWindow();
-// 3x piksel yoğunluğu (Apple 6,9" ekran: 1320×2868)
+// 3x piksel yoğunluğu (Apple 6,3" ekran: 1206×2622)
 const cdp = await page.context().newCDPSession(page);
-const emulate = () => cdp.send('Emulation.setDeviceMetricsOverride', { width: 440, height: 956, deviceScaleFactor: 3, mobile: false });
+const emulate = () => cdp.send('Emulation.setDeviceMetricsOverride', { width: 402, height: 874, deviceScaleFactor: 3, mobile: false });
 await emulate();
 await page.waitForSelector('[data-testid="app-name"]', { state: 'attached' });
 
@@ -99,10 +99,10 @@ await shot('01-ana-sayfa');
 await go('Puantaj');
 await page.getByRole('button', { name: 'Önceki ay' }).click();
 await page.waitForTimeout(600);
-await page.locator('table[aria-label="Puantaj tablosu"]').evaluate((t) => {
-  const main = document.querySelector('main') ?? document.scrollingElement;
-  const box = t.getBoundingClientRect();
-  (main.scrollTop !== undefined ? main : document.scrollingElement).scrollBy(0, box.top - 140);
+await page.getByRole('button', { name: 'Boş günleri doldur' }).evaluate((b) => {
+  const box = b.getBoundingClientRect();
+  const main = document.querySelector('main');
+  (main && main.scrollHeight > main.clientHeight ? main : document.scrollingElement).scrollBy(0, box.top - 70);
 });
 await shot('02-puantaj');
 const top = () => page.evaluate(() => { document.querySelector('main')?.scrollTo(0, 0); window.scrollTo(0, 0); });
