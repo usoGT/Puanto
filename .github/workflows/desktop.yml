@@ -1,12 +1,17 @@
 # Windows kurulum dosyasını (Puanto-Kurulum-x.y.z.exe) derler.
-# - "v2.0.1" gibi bir etiket gönderilince GitHub Releases'ta yayınlar; kurulu uygulamalar oradan kendiliğinden güncellenir
-#   (etiket package.json'daki sürümle aynı olmalı).
-# - Actions → "Masaüstü kurulumu" → Run workflow: yalnızca deneme dosyası üretir (sayfanın altındaki "Puanto-Kurulum").
+# - Yayınlamak: Actions → "Masaüstü kurulumu" → Run workflow → "Yayınla" işaretli; ya da "v2.0.1" gibi etiket gönder.
+#   package.json'daki sürümle GitHub Releases'ta yayınlar (etiket vX.Y.Z); kurulu uygulamalar oradan kendiliğinden güncellenir.
+# - "Yayınla" işaretsiz: yalnızca deneme dosyası üretir (sayfanın altındaki "Puanto-Kurulum").
 # Supabase değişkenleri doluysa masaüstü de girişle çalışır.
 name: Masaüstü kurulumu
 
 on:
   workflow_dispatch:
+    inputs:
+      yayinla:
+        description: GitHub Releases'ta yayınla (otomatik güncelleme)
+        type: boolean
+        default: false
   push:
     tags: ['v*']
 
@@ -24,12 +29,21 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - name: Etiket ve sürüm aynı mı
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Yayın etiketi
+        id: tag
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.yayinla
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           V=$(node -p "require('./package.json').version")
-          [ "v$V" = "${GITHUB_REF_NAME}" ] || { echo "Etiket ${GITHUB_REF_NAME}, package.json sürümü $V: aynı olmalı"; exit 1; }
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "v$V" != "$GITHUB_REF_NAME" ]; then
+            echo "Etiket $GITHUB_REF_NAME, package.json sürümü $V: aynı olmalı"; exit 1
+          fi
+          if gh release view "v$V" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "v$V zaten yayınlanmış: package.json'da sürümü artır"; exit 1
+          fi
+          echo "tag=v$V" >> "$GITHUB_OUTPUT"
       - name: Kurulum dosyası
         run: npm run dist:win
         env:
@@ -41,11 +55,12 @@ jobs:
           path: release/Puanto-Kurulum-*.exe
           retention-days: 30
       - name: GitHub Releases'ta yayınla (otomatik güncelleme buradan okur)
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.tag.outputs.tag
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "Puanto ${GITHUB_REF_NAME#v}" \
-            --notes "Windows kurulumu: Puanto-Kurulum-${GITHUB_REF_NAME#v}.exe dosyasını indirip çalıştır. Kurulu uygulama kendiliğinden güncellenir." \
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Puanto ${TAG#v}" \
+            --notes "Windows kurulumu: Puanto-Kurulum-${TAG#v}.exe dosyasını indirip çalıştır. Kurulu uygulama kendiliğinden güncellenir." \
             release/Puanto-Kurulum-*.exe release/Puanto-Kurulum-*.exe.blockmap release/latest.yml
