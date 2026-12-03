@@ -118,6 +118,7 @@ GitHub Actions iş akışları: `web.yml` (Pages, her push'ta), `desktop.yml` (W
 - electron-updater + GitHub Releases. Sürüm çıkarmak: package.json `version` artır → commit/push → Actions → "Masaüstü kurulumu" → Run workflow, **yayinla** işaretli (ya da `vX.Y.Z` etiketi).
   `desktop.yml` derleyip Release'i yayınlar; kurulu uygulama açılışta (ve 6 saatte bir) denetler, indirir, "yeniden başlat" diye sorar.
 - İlk otomatik güncellemeli sürüm **2.0.1** (eski sürümlerden bir kez elle kurulur). Uygulama imzasız: ilk kurulumda SmartScreen uyarısı çıkar.
+- **Denendi** (03.12.2026): kullanıcının bilgisayarında 2.0.1 → 2.0.2 otomatik güncellendi.
 - Mac masaüstü uygulaması yok; Mac'te web sürümü (Safari → Dosya → Dock'a Ekle).
 
 ## 7. App Store Connect'te yapılanlar
