@@ -4,7 +4,7 @@ Bu belge, projeyi başka bir Claude hesabında kaldığı yerden sürdürmek iç
 Önce bunu, sonra `CLAUDE.md` (çalışma kuralları) ve `docs/YOL-HARITASI.md` dosyalarını oku.
 Şifre, gizli anahtar, `.p8` dosyası gibi gizli bilgiler burada YOKTUR ve hiçbir zaman depoya yazılmaz.
 
-Son güncelleme: 02.12.2026 · Son commit: `main` dalının ucu (bu belgeyi ekleyen commit)
+Son güncelleme: 03.12.2026 · Son commit: `main` dalının ucu (bu belgeyi ekleyen commit)
 
 ---
 
@@ -122,10 +122,9 @@ GitHub Actions iş akışları: `web.yml` (Pages, her push'ta), `desktop.yml` (W
 ## 8. Açık işler (sırayla)
 
 1. ~~**TestFlight**~~ ✅ Tamam (03.12.2026): kullanıcı telefonda TestFlight ile denedi.
-2. **SIRADAKİ → Apple inceleme için deneme hesabı** (KULLANICI; adımlar kullanıcıya verildi, yapılınca Supabase MCP ile salt okunur kontrol edilebilir): https://usogt.github.io/Puanto/ adresinde yeni hesap
-   (öneri: `usouygulama+apple@gmail.com`), şifreyi kullanıcı belirler → onay maili → "Firma sahibiyim", firma "Yılmaz Yapı İnşaat"
-   → Ayarlar → **Masaüstü yedeğini aktar** → `docs/ornek-veri/Puanto-ornek-veri.db` (bu depoda; ekran görüntülerindeki örnek veri).
-3. App Store Connect → sürüm sayfası → **App Review Information**: deneme hesabının e-posta/şifresi ve kullanıcının iletişim bilgileri (KULLANICI yazar) → Save.
+2. ~~**Apple inceleme için deneme hesabı**~~ ✅ Tamam (03.12.2026): `usouygulama+apple@gmail.com`, firma "Yılmaz Yapı İnşaat"
+   (workspace 4), örnek veri aktarıldı ve Supabase'de dosyayla birebir doğrulandı (8 çalışan, 228 puantaj, 8 mesai, 6 gider). Şifre kullanıcıda.
+3. **SIRADAKİ →** App Store Connect → sürüm sayfası → **App Review Information**: deneme hesabının e-posta/şifresi ve kullanıcının iletişim bilgileri (KULLANICI yazar) → Save.
 4. **Gizlilik formunu Publish**, sürüm sayfasında **Build** bölümünden yüklenen derlemeyi seç, **Add for Review → Submit**.
 5. **Gmail SMTP** (KULLANICI): Supabase → Authentication → Emails → SMTP. Host `smtp.gmail.com`, port 465,
    kullanıcı/gönderen `usouygulama@gmail.com`, gönderen adı `Puanto`, şifre = Gmail **uygulama şifresi**
