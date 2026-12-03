@@ -28,9 +28,9 @@ Supabase dönüş adresi (her iki sağlayıcıda da girilecek):
    Domains `bpaeriysvjwhvyszjoxh.supabase.co`, Return URL yukarıdaki Supabase dönüş adresi → Save.
 3. **Keys → +** → ad "Puanto Sign in with Apple", **Sign In with Apple** işaretle (Configure → app.puanto) → indir (`.p8`, bir kez inebilir).
 4. Supabase → Authentication → Sign In / Providers → **Apple** → aç:
-   Client IDs: `app.puanto.web,app.puanto`; Secret Key: `.p8`'den üretilen gizli anahtar
-   (Supabase'in Apple sayfasındaki araçla Team ID `W49B54RC6F`, Key ID ve Services ID ile üretilir).
-   **Bu gizli anahtar 6 ayda bir yenilenmeli** (Apple kuralı); yenilenmezse Apple girişi durur.
+   Client IDs: `app.puanto.web,app.puanto`; Secret Key: `.p8`'den üretilen gizli anahtar:
+   `node scripts/apple-secret.mjs C:\...\AuthKey_4W4M5598W2.p8` (Key ID `4W4M5598W2`; .p8 yalnızca bilgisayarda okunur).
+   **Bu gizli anahtar 6 ayda bir yenilenmeli** (Apple kuralı; betik 180 gün verir ve son tarihi yazar); yenilenmezse Apple girişi durur.
 
 ## 4. Telefonlar
 - iPhone: Actions → iPhone (TestFlight) → Run workflow; Android: Android iş akışı.
