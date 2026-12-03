@@ -121,9 +121,8 @@ GitHub Actions iş akışları: `web.yml` (Pages, her push'ta), `desktop.yml` (W
 
 ## 8. Açık işler (sırayla)
 
-1. **TestFlight**: App Store Connect → TestFlight'ta derleme işlenince (10–30 dk) kullanıcı kendini test kullanıcısı ekler,
-   telefona TestFlight uygulamasını kurup dener. Şifreleme sorusu çıkarsa: "Yalnızca standart/muaf şifreleme" (Info.plist'te beyan var).
-2. **Apple inceleme için deneme hesabı** (KULLANICI): https://usogt.github.io/Puanto/ adresinde yeni hesap
+1. ~~**TestFlight**~~ ✅ Tamam (03.12.2026): kullanıcı telefonda TestFlight ile denedi.
+2. **SIRADAKİ → Apple inceleme için deneme hesabı** (KULLANICI; adımlar kullanıcıya verildi, yapılınca Supabase MCP ile salt okunur kontrol edilebilir): https://usogt.github.io/Puanto/ adresinde yeni hesap
    (öneri: `usouygulama+apple@gmail.com`), şifreyi kullanıcı belirler → onay maili → "Firma sahibiyim", firma "Yılmaz Yapı İnşaat"
    → Ayarlar → **Masaüstü yedeğini aktar** → `docs/ornek-veri/Puanto-ornek-veri.db` (bu depoda; ekran görüntülerindeki örnek veri).
 3. App Store Connect → sürüm sayfası → **App Review Information**: deneme hesabının e-posta/şifresi ve kullanıcının iletişim bilgileri (KULLANICI yazar) → Save.
