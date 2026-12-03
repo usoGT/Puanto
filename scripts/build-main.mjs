@@ -10,7 +10,7 @@ const common = {
   target: 'node22',
   format: 'cjs',
   sourcemap: watch ? 'inline' : false,
-  external: ['electron', 'sql.js', 'exceljs'],
+  external: ['electron', 'sql.js', 'exceljs', 'electron-updater'],
   logLevel: 'info',
   // Ana süreç ağ izni için Supabase adresini bilir (boşsa uygulama tamamen çevrimdışı çalışır).
   define: { 'process.env.EROMEC_SUPABASE_URL': JSON.stringify(serverEnv().url) },

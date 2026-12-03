@@ -8,6 +8,7 @@ import { createService } from './db/service';
 import { registerIpc } from './ipc';
 import { registerHost } from './host';
 import { dailyBackup } from './autoBackup';
+import { setupAutoUpdate } from './updater';
 
 const DEV_URL = process.env.VITE_DEV_SERVER_URL;
 /** Derlemeye gömülen Supabase adresi: boşsa uygulama tamamen çevrimdışıdır (veriler yalnızca bu PC'de). */
@@ -139,6 +140,7 @@ async function bootstrap() {
   if (!DEV_URL) Menu.setApplicationMenu(null);
   blockNetwork();
   createWindow();
+  setupAutoUpdate(() => mainWindow);
 }
 
 app.on('second-instance', () => {

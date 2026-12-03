@@ -1,7 +1,7 @@
 {
   "name": "puanto",
   "productName": "Puanto",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Puanto - personel, puantaj, mesai, bordro ve gider takibi",
   "author": "Puanto",
   "license": "UNLICENSED",
@@ -32,6 +32,7 @@
     "@capacitor/share": "^8.0.3",
     "@capacitor/splash-screen": "^8.0.2",
     "@supabase/supabase-js": "^2.119.0",
+    "electron-updater": "^6.8.11",
     "exceljs": "^4.4.0",
     "html2canvas": "^1.4.1",
     "jspdf": "^4.2.1",
@@ -110,6 +111,13 @@
     "portable": {
       "artifactName": "Puanto-Tasinabilir-${version}.${ext}"
     },
-    "publish": null
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "usoGT",
+        "repo": "Puanto",
+        "releaseType": "release"
+      }
+    ]
   }
 }

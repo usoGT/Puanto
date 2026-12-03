@@ -1,11 +1,17 @@
-# Windows kurulum dosyasını (Puanto-Kurulum-x.y.z.exe) derler. Actions → "Masaüstü kurulumu" → Run workflow,
-# bitince sayfanın altındaki "Puanto-Kurulum" dosyasını indir. Supabase değişkenleri doluysa masaüstü de girişle çalışır.
+# Windows kurulum dosyasını (Puanto-Kurulum-x.y.z.exe) derler.
+# - "v2.0.1" gibi bir etiket gönderilince GitHub Releases'ta yayınlar; kurulu uygulamalar oradan kendiliğinden güncellenir
+#   (etiket package.json'daki sürümle aynı olmalı).
+# - Actions → "Masaüstü kurulumu" → Run workflow: yalnızca deneme dosyası üretir (sayfanın altındaki "Puanto-Kurulum").
+# Supabase değişkenleri doluysa masaüstü de girişle çalışır.
 name: Masaüstü kurulumu
 
 on:
   workflow_dispatch:
   push:
     tags: ['v*']
+
+permissions:
+  contents: write
 
 jobs:
   windows:
@@ -18,6 +24,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - name: Etiket ve sürüm aynı mı
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          V=$(node -p "require('./package.json').version")
+          [ "v$V" = "${GITHUB_REF_NAME}" ] || { echo "Etiket ${GITHUB_REF_NAME}, package.json sürümü $V: aynı olmalı"; exit 1; }
       - name: Kurulum dosyası
         run: npm run dist:win
         env:
@@ -28,3 +40,12 @@ jobs:
           name: Puanto-Kurulum
           path: release/Puanto-Kurulum-*.exe
           retention-days: 30
+      - name: GitHub Releases'ta yayınla (otomatik güncelleme buradan okur)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "Puanto ${GITHUB_REF_NAME#v}" \
+            --notes "Windows kurulumu: Puanto-Kurulum-${GITHUB_REF_NAME#v}.exe dosyasını indirip çalıştır. Kurulu uygulama kendiliğinden güncellenir." \
+            release/Puanto-Kurulum-*.exe release/Puanto-Kurulum-*.exe.blockmap release/latest.yml
