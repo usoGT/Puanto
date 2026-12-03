@@ -132,11 +132,9 @@ GitHub Actions iş akışları: `web.yml` (Pages, her push'ta), `desktop.yml` (W
    (workspace 4), örnek veri aktarıldı ve Supabase'de dosyayla birebir doğrulandı (8 çalışan, 228 puantaj, 8 mesai, 6 gider). Şifre kullanıcıda.
 3. **SIRADAKİ →** App Store Connect → sürüm sayfası → **App Review Information**: deneme hesabının e-posta/şifresi ve kullanıcının iletişim bilgileri (KULLANICI yazar) → Save.
 4. **Gizlilik formunu Publish**, sürüm sayfasında **Build** bölümünden yüklenen derlemeyi seç, **Add for Review → Submit**.
-4b. ~~Google/Apple girişi kurulumu~~ ✅ Supabase'de açık; 1.0'a girmesi için **yeni iPhone derlemesi** alınıp o derleme seçilecek.
-5. **Gmail SMTP** (KULLANICI): Supabase → Authentication → Emails → SMTP. Host `smtp.gmail.com`, port 465,
-   kullanıcı/gönderen `usouygulama@gmail.com`, gönderen adı `Puanto`, şifre = Gmail **uygulama şifresi**
-   (2 adımlı doğrulama açılınca oluşturulur; kullanıcı kendisi yapıştırır). Sonra `supabase/mail-sablonlari.md`'deki
-   Türkçe şablonlar yerleştirilir ve saatlik mail sınırı yükseltilir.
+4b. ~~Google/Apple girişi kurulumu~~ ✅ Supabase'de açık. Google/Apple düğmeli iPhone derlemesi **#7** TestFlight'a yüklendi (03.12.2026); App Store'a gönderirken bu derleme seçilecek.
+5. ~~**Gmail SMTP**~~ ✅ Tamam (03.12.2026): `smtp.gmail.com:465`, gönderen `usouygulama@gmail.com` / Puanto (Gmail uygulama şifresi kullanıcıda),
+   Türkçe şablonlar yerleştirildi, saatlik mail sınırı 30. Şifre yenileme maili denendi, geldi.
 6. **Gerçek kullanıcı denemesi**: kayıt → firma oluştur → şef firma koduyla katılır.
 7. **Avukat kontrolü**: kayıt formundaki açık rıza metni ve `src/renderer/public/gizlilik.html`.
 8. Android Play Store (isteğe bağlı): Play Console hesabı + imza anahtarı + 4 Secret (`docs/TELEFON.md`).
