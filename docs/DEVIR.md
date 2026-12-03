@@ -4,7 +4,7 @@ Bu belge, projeyi başka bir Claude hesabında kaldığı yerden sürdürmek iç
 Önce bunu, sonra `CLAUDE.md` (çalışma kuralları) ve `docs/YOL-HARITASI.md` dosyalarını oku.
 Şifre, gizli anahtar, `.p8` dosyası gibi gizli bilgiler burada YOKTUR ve hiçbir zaman depoya yazılmaz.
 
-Son güncelleme: 03.12.2026 · Son commit: `main` dalının ucu (bu belgeyi ekleyen commit)
+Son güncelleme: 03.12.2026 (akşam) · Son commit: `main` dalının ucu (bu belgeyi ekleyen commit)
 
 ---
 
@@ -130,8 +130,10 @@ GitHub Actions iş akışları: `web.yml` (Pages, her push'ta), `desktop.yml` (W
 1. ~~**TestFlight**~~ ✅ Tamam (03.12.2026): kullanıcı telefonda TestFlight ile denedi.
 2. ~~**Apple inceleme için deneme hesabı**~~ ✅ Tamam (03.12.2026): `usouygulama+apple@gmail.com`, firma "Yılmaz Yapı İnşaat"
    (workspace 4), örnek veri aktarıldı ve Supabase'de dosyayla birebir doğrulandı (8 çalışan, 228 puantaj, 8 mesai, 6 gider). Şifre kullanıcıda.
-3. **SIRADAKİ →** App Store Connect → sürüm sayfası → **App Review Information**: deneme hesabının e-posta/şifresi ve kullanıcının iletişim bilgileri (KULLANICI yazar) → Save.
-4. **Gizlilik formunu Publish**, sürüm sayfasında **Build** bölümünden yüklenen derlemeyi seç, **Add for Review → Submit**.
+3. ~~App Review Information~~ ✅ deneme hesabı, iletişim ve İngilizce not girildi (not: `docs/APP-STORE.md`).
+4. ~~Gizlilik formu, derleme seçimi, gönderim~~ ✅ **03.12.2026'da incelemeye gönderildi** (derleme 7, Google/Apple girişli).
+   **SIRADAKİ →** Apple'ın cevabını bekle (48 saate kadar, `usouygulama@gmail.com`'a mail). Ret gelirse sebebe göre düzelt.
+   Not: telefonda Google/Apple ile girişten uygulamaya dönüş gönderimden önce denenmedi (web'de ikisi de denendi).
 4b. ~~Google/Apple girişi kurulumu~~ ✅ Supabase'de açık. Google/Apple düğmeli iPhone derlemesi **#7** TestFlight'a yüklendi (03.12.2026); App Store'a gönderirken bu derleme seçilecek.
 5. ~~**Gmail SMTP**~~ ✅ Tamam (03.12.2026): `smtp.gmail.com:465`, gönderen `usouygulama@gmail.com` / Puanto (Gmail uygulama şifresi kullanıcıda),
    Türkçe şablonlar yerleştirildi, saatlik mail sınırı 30. Şifre yenileme maili denendi, geldi.
