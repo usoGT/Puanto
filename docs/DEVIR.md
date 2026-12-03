@@ -115,7 +115,7 @@ GitHub Actions iş akışları: `web.yml` (Pages, her push'ta), `desktop.yml` (W
 - ⚠️ **Apple gizli anahtarı 01.06.2027'de sona erer**: öncesinde `node scripts/apple-secret.mjs AuthKey_4W4M5598W2.p8` ile yenile, Supabase → Apple'a yapıştır.
 
 ### Windows otomatik güncelleme (03.12.2026)
-- electron-updater + GitHub Releases. Sürüm çıkarmak: package.json `version` artır → commit/push → `git tag vX.Y.Z` → `git push origin vX.Y.Z`.
+- electron-updater + GitHub Releases. Sürüm çıkarmak: package.json `version` artır → commit/push → Actions → "Masaüstü kurulumu" → Run workflow, **yayinla** işaretli (ya da `vX.Y.Z` etiketi).
   `desktop.yml` derleyip Release'i yayınlar; kurulu uygulama açılışta (ve 6 saatte bir) denetler, indirir, "yeniden başlat" diye sorar.
 - İlk otomatik güncellemeli sürüm **2.0.1** (eski sürümlerden bir kez elle kurulur). Uygulama imzasız: ilk kurulumda SmartScreen uyarısı çıkar.
 - Mac masaüstü uygulaması yok; Mac'te web sürümü (Safari → Dosya → Dock'a Ekle).
