@@ -139,7 +139,7 @@ GitHub Actions iş akışları: `web.yml` (Pages, her push'ta), `desktop.yml` (W
    Türkçe şablonlar yerleştirildi, saatlik mail sınırı 30. Şifre yenileme maili denendi, geldi.
 6. **Gerçek kullanıcı denemesi**: kayıt → firma oluştur → şef firma koduyla katılır.
 7. **Avukat kontrolü**: kayıt formundaki açık rıza metni ve `src/renderer/public/gizlilik.html`.
-8. Android Play Store (isteğe bağlı): Play Console hesabı + imza anahtarı + 4 Secret (`docs/TELEFON.md`).
+8. Android Play Store: **şimdilik gerekmiyor** (kullanıcı kararı, 03.12.2026). İleride istenirse: Play Console hesabı + imza anahtarı + 4 Secret (`docs/TELEFON.md`).
 
 ## 9. Bilinen notlar
 
