@@ -56,3 +56,19 @@ puantaj,bordro,mesai,personel,şantiye,maaş,devam,çizelge,gider,inşaat,işçi
 - Gizlilik politikası URL'si: https://usogt.github.io/Puanto/gizlilik.html
 - Telif hakkı: 2026 Puanto
 - Fiyat: Ücretsiz
+
+## App Review notu (İngilizce, App Review Information → Notes)
+
+```
+Puanto is a Turkish-language app for small construction and workshop businesses to track staff, daily attendance (puantaj), overtime, payroll and expenses.
+
+Demo account: the credentials above sign in to a sample company ("Yılmaz Yapı İnşaat") with example employees, attendance, overtime and expenses already filled in.
+
+Sign in: email/password, Sign in with Apple, or Google. On first sign-in with Apple/Google the app asks for consent to the privacy notice (required by Turkish data protection law, KVKK) and then asks whether the user owns a company or joins one with a company code.
+
+Account deletion: tap the round profile button (top right) > "Hesabımı sil" (Delete my account) > type the account email > "Kalıcı olarak sil". If the owner deletes the account, the company and all its data are deleted.
+
+The app has no ads, no tracking and no in-app purchases. Data is stored in Supabase (EU, Frankfurt).
+```
+
+Deneme hesabı: `usouygulama+apple@gmail.com` (şifre kullanıcıda), firma "Yılmaz Yapı İnşaat".
