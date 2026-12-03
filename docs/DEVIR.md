@@ -51,7 +51,7 @@ personel, **puantaj** (günlük devam), **mesai**, **bordro** ve **gider** takib
 - `src/renderer` – React + Tailwind arayüz; telefonda (<768px) alt menü ve kart listeler.
 - `src/web` – tarayıcı/telefon sürümü (`webApi.ts`, `engine.ts`, `sync.ts`: Supabase eşitleme).
 - `supabase/*.sql` – sunucu şeması, RLS ve eşitleme işlevleri. Çalışma sırası:
-  `schema → sync → uyelik → paylasim → artimli → isletme → kvkk → ekip → hesap → ayrilis`.
+  `schema → sync → uyelik → paylasim → artimli → isletme → kvkk → ekip → hesap → ayrilis → sosyal`.
   **Hepsi Supabase'de çalıştırıldı ve doğrulandı.** Sunucu SQL'i `tests/pg.ts` + `tests/server-sql.test.ts` ile PGlite'ta test edilir.
 - Telefon: Capacitor (`android/`, `ios/`, webDir `dist-web`), telefona özel kod `src/web/native.ts`.
 - Ayrıntı: `CLAUDE.md`, `docs/TELEFON.md`.
@@ -108,6 +108,10 @@ GitHub Actions iş akışları: `web.yml` (Pages, her push'ta), `desktop.yml` (W
   sunucudaki en yeni **Xcode 26+** seçilir (Apple iOS 26 SDK şartı; Nisan 2027'den itibaren Xcode 27 isteyecek).
 - **iPhone çalışması #6 başarılı: derleme TestFlight'a yüklendi** (02.12.2026).
 
+### Google / Apple ile giriş (03.12.2026)
+- Kod hazır, `sosyal.sql` Supabase'de çalıştırıldı. Düğmeler Supabase'de sağlayıcı açılınca görünür.
+  Kurulum adımları (KULLANICI): `docs/SOSYAL-GIRIS.md`. Telefonlarda yeni derleme gerekir.
+
 ## 7. App Store Connect'te yapılanlar
 
 - Alt başlık "Personel, mesai, gider takibi", kategori İş + Verimlilik.
@@ -126,6 +130,7 @@ GitHub Actions iş akışları: `web.yml` (Pages, her push'ta), `desktop.yml` (W
    (workspace 4), örnek veri aktarıldı ve Supabase'de dosyayla birebir doğrulandı (8 çalışan, 228 puantaj, 8 mesai, 6 gider). Şifre kullanıcıda.
 3. **SIRADAKİ →** App Store Connect → sürüm sayfası → **App Review Information**: deneme hesabının e-posta/şifresi ve kullanıcının iletişim bilgileri (KULLANICI yazar) → Save.
 4. **Gizlilik formunu Publish**, sürüm sayfasında **Build** bölümünden yüklenen derlemeyi seç, **Add for Review → Submit**.
+4b. **Google/Apple girişi kurulumu** (KULLANICI, isteğe bağlı): `docs/SOSYAL-GIRIS.md`. 1.0'a girecekse önce kurulup yeni iPhone derlemesi alınır.
 5. **Gmail SMTP** (KULLANICI): Supabase → Authentication → Emails → SMTP. Host `smtp.gmail.com`, port 465,
    kullanıcı/gönderen `usouygulama@gmail.com`, gönderen adı `Puanto`, şifre = Gmail **uygulama şifresi**
    (2 adımlı doğrulama açılınca oluşturulur; kullanıcı kendisi yapıştırır). Sonra `supabase/mail-sablonlari.md`'deki

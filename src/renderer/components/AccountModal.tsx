@@ -1,16 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LogIn, LogOut, RefreshCw, Trash2, UserPlus } from 'lucide-react';
 import { authErrorMessage, PRIVACY_URL, SERVER_CONFIGURED, useAuth } from '../lib/auth';
 import { useApp } from '../lib/context';
 import { useSession } from '../lib/session';
 import Modal from './Modal';
 import { Field, FormError } from './Fields';
+import SocialLogin from './SocialLogin';
 
 type Tab = 'login' | 'register';
 
 /** Hesap penceresi: giriş yap / kayıt ol; giriş yapılmışsa hesap bilgisi ve çıkış. */
 export default function AccountModal({ onClose, initialTab = 'login' }: { onClose: () => void; initialTab?: Tab }) {
-  const { account, signIn, signUp, resetPassword, signOut, deleteAccount } = useAuth();
+  const { account, signIn, signUp, resetPassword, signOut, deleteAccount, oauthError, clearOAuthError } = useAuth();
   const { toast } = useApp();
   const { me, refresh, refreshing } = useSession();
   const [tab, setTab] = useState<Tab>(initialTab);
@@ -26,6 +27,13 @@ export default function AccountModal({ onClose, initialTab = 'login' }: { onClos
   /** Hesap silme onay ekranı açık mı; onay için yazılan e-posta */
   const [deleting, setDeleting] = useState(false);
   const [confirmMail, setConfirmMail] = useState('');
+
+  // Telefonda Google/Apple dönüşündeki hata bu pencerede gösterilir
+  useEffect(() => {
+    if (!oauthError) return;
+    setError(oauthError);
+    clearOAuthError();
+  }, [oauthError, clearOAuthError]);
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -183,6 +191,8 @@ export default function AccountModal({ onClose, initialTab = 'login' }: { onClos
         )}
         <button type="submit" className="hidden" aria-hidden tabIndex={-1} />
       </form>
+      <SocialLogin register={tab === 'register'} consent={consent} disabled={busy || !SERVER_CONFIGURED} onError={(e) => setError(authErrorMessage(e))}
+        onConsentMissing={() => setError('Google veya Apple ile kayıt olmak için önce aydınlatma metnini okuyup açık rıza kutusunu işaretlemelisin.')} />
       {tab === 'login' ? (
         <button type="button" className="btn-link mt-3" onClick={forgot} disabled={busy || !SERVER_CONFIGURED}>Şifremi unuttum</button>
       ) : (

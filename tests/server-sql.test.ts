@@ -167,11 +167,11 @@ describe('artımlı indirme', () => {
 });
 
 describe('kurulum', () => {
-  it('isletme.sql, kvkk.sql, ekip.sql ve hesap.sql (sırayla) tekrar çalıştırılabilir; veriler korunur', async () => {
+  it("isletme.sql'den sosyal.sql'e kadar (sırayla) tekrar çalıştırılabilir; veriler korunur", async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
     const a = await owner('tekrar@x.com', 'Tekrar Ltd.');
-    for (const f of ['isletme.sql', 'kvkk.sql', 'ekip.sql', 'hesap.sql']) await pg.db.exec(fs.readFileSync(path.join(__dirname, '..', 'supabase', f), 'utf8'));
+    for (const f of ['isletme.sql', 'kvkk.sql', 'ekip.sql', 'hesap.sql', 'ayrilis.sql', 'sosyal.sql']) await pg.db.exec(fs.readFileSync(path.join(__dirname, '..', 'supabase', f), 'utf8'));
     expect((await pg.as<{ name: string }>(a, 'select name from companies')).map((c) => c.name)).toEqual(['Tekrar Ltd.']);
   });
 });
@@ -230,6 +230,24 @@ describe('KVKK', () => {
     await pg.addUser('rizasiz@x.com');
     const [q] = (await pg.db.query<{ kvkk_consent_at: Date | null }>(`select kvkk_consent_at from profiles where email = 'rizasiz@x.com'`)).rows;
     expect(q.kvkk_consent_at).toBeNull();
+  });
+});
+
+describe('Google / Apple ile giriş (sosyal.sql)', () => {
+  it('ad "name" alanından alınır; rıza sonradan verilir ve me_json bunu söyler', async () => {
+    const id = '00000000-0000-4000-8000-00000000900d';
+    await pg.db.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, 'google@x.com', $2)`,
+      [id, JSON.stringify({ name: 'Ayşe Google', email_verified: true })]);
+    const [p] = (await pg.db.query<{ full_name: string; kvkk_consent_at: Date | null }>('select full_name, kvkk_consent_at from profiles where id = $1', [id])).rows;
+    expect(p.full_name).toBe('Ayşe Google');
+    expect(p.kvkk_consent_at).toBeNull();
+    expect((await pg.rpc<{ kvkkConsent: boolean }>(id, 'me_json')).kvkkConsent).toBe(false);
+    await expect(pg.rpc(id, 'kvkk_consent', { version: '' })).rejects.toThrow(/Geçersiz/);
+    await pg.rpc(id, 'kvkk_consent', { version: '2026-11-16' });
+    const [q] = (await pg.db.query<{ kvkk_consent_at: Date | null; kvkk_version: string }>('select kvkk_consent_at, kvkk_version from profiles where id = $1', [id])).rows;
+    expect(q.kvkk_consent_at).not.toBeNull();
+    expect(q.kvkk_version).toBe('2026-11-16');
+    expect((await pg.rpc<{ kvkkConsent: boolean }>(id, 'me_json')).kvkkConsent).toBe(true);
   });
 });
 

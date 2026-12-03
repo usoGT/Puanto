@@ -10,6 +10,7 @@ import Logo, { Wordmark } from '../components/Logo';
 import AccountModal from '../components/AccountModal';
 import NewPasswordModal from '../components/NewPasswordModal';
 import WorkspaceSetup from '../components/WorkspaceSetup';
+import ConsentSetup from '../components/ConsentSetup';
 
 interface SessionValue {
   /** Çevrimiçi sürümde giriş yapan kullanıcının rolü ve şantiyeleri; yerel sürümde null */
@@ -48,7 +49,7 @@ function Splash({ children }: { children: ReactNode }) {
 
 export function SessionGate({ children }: { children: ReactNode }) {
   const online = SERVER_CONFIGURED && window.eromecSync?.online === true;
-  const { account, loading, signOut, recovering } = useAuth();
+  const { account, loading, signOut, recovering, oauthError } = useAuth();
   const { reloadSettings, showError, toast } = useApp();
   const [me, setMe] = useState<Me | null>(null);
   const [state, setState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
@@ -197,6 +198,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
     return (
       <Splash>
         <p className="max-w-xs text-white/70">Personel, puantaj ve gider takibi. Devam etmek için hesabınıza giriş yapın.</p>
+        {oauthError && !form && <p className="max-w-xs rounded border border-red-500/60 bg-red-900/30 px-3 py-2 text-sm" role="alert">{oauthError}</p>}
         <div className="mt-2 flex w-full max-w-xs flex-col gap-2">
           <button className="btn-primary justify-center !py-3 text-base" data-testid="gate-login" onClick={() => setForm('login')}><LogIn size={18} /> Giriş yap</button>
           <button className="btn justify-center border-white/30 !py-3 text-base text-white hover:bg-white/10" data-testid="gate-register" onClick={() => setForm('register')}><UserPlus size={18} /> Kayıt ol</button>
@@ -224,6 +226,15 @@ export function SessionGate({ children }: { children: ReactNode }) {
   }
 
   if (state !== 'ready' || !me) return <Splash><p className="text-white/60" data-testid="gate-loading">Veriler yükleniyor…</p></Splash>;
+
+  // Google/Apple ile açılan hesapta açık rıza girişten sonra alınır (kvkkConsent undefined ise sunucu eski: sorulmaz)
+  if (!copyAt && me.kvkkConsent === false) {
+    return (
+      <Splash>
+        <ConsentSetup onReady={() => connect(true)} onSignOut={() => void signOut().catch(showError)} />
+      </Splash>
+    );
+  }
 
   // workspaceId undefined ise sunucuda isletme.sql henüz yok: eski tek işletmeli düzen
   if (!copyAt && me.workspaceId === null) {

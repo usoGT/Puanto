@@ -17,7 +17,10 @@ export const SITE_URL = (import.meta.env.VITE_SITE_URL as string | undefined)?.t
 export const PRIVACY_URL = `${SITE_URL}gizlilik.html`;
 export const KVKK_VERSION = '2026-11-16';
 /** Telefon uygulaması (Capacitor) içinde mi */
+export const isIos = () => (window as { Capacitor?: { getPlatform?: () => string } }).Capacitor?.getPlatform?.() === 'ios';
 export const isNativeApp = () => !!(window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.();
+/** Telefon uygulamasında Google/Apple girişinden dönüş adresi (AndroidManifest ve Info.plist'te tanımlı) */
+export const NATIVE_AUTH_REDIRECT = 'app.puanto://auth';
 const redirectUrl = () => (/^https?:/.test(window.location.protocol) && !isNativeApp() ? window.location.origin + window.location.pathname : SITE_URL);
 
 let clientPromise: Promise<SupabaseClient> | null = null;
@@ -27,6 +30,56 @@ export function getSupabase(): Promise<SupabaseClient> {
   clientPromise ??= import('@supabase/supabase-js').then(({ createClient }) =>
     createClient(URL, KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }));
   return clientPromise;
+}
+
+export type OAuthProvider = 'google' | 'apple';
+/** Google/Apple girişi bu ortamda yapılabilir mi: web sitesi ve telefon uygulaması evet, masaüstü (file://) hayır */
+export const oauthSupported = () => SERVER_CONFIGURED && (isNativeApp() || /^https?:/.test(window.location.protocol));
+
+let providersPromise: Promise<OAuthProvider[]> | null = null;
+/** Supabase'de açık olan Google/Apple girişleri (panelde açılmadıkça düğme görünmez) */
+export function enabledProviders(): Promise<OAuthProvider[]> {
+  if (!oauthSupported()) return Promise.resolve([]);
+  providersPromise ??= fetch(`${URL}/auth/v1/settings`, { headers: { apikey: KEY } })
+    .then((r) => (r.ok ? r.json() : { external: {} }))
+    .then((s: { external?: Record<string, boolean> }) => {
+      const on = (['google', 'apple'] as const).filter((p) => s.external?.[p] === true);
+      // Apple kuralı: iPhone'da Google girişi varsa Apple girişi de olmalı; Apple açılmadıysa ikisi de gösterilmez.
+      return isIos() && !on.includes('apple') ? [] : on;
+    })
+    .catch(() => {
+      providersPromise = null;
+      return [];
+    });
+  return providersPromise;
+}
+
+// Kayıt formunda rıza kutusu işaretlenip Google/Apple'a gidildiyse, dönüşte rıza yeniden sorulmadan kaydedilir.
+const PENDING_CONSENT = 'puanto:pendingConsent';
+const PENDING_CONSENT_MS = 60 * 60_000;
+export function rememberConsent() {
+  try { localStorage.setItem(PENDING_CONSENT, JSON.stringify({ at: Date.now(), version: KVKK_VERSION })); } catch { /* depolama yoksa rıza ekranı sorar */ }
+}
+/** Bekleyen (yakın zamanda verilmiş) rıza varsa alır ve siler */
+export function takePendingConsent(): boolean {
+  try {
+    const raw = localStorage.getItem(PENDING_CONSENT);
+    localStorage.removeItem(PENDING_CONSENT);
+    const v = raw ? (JSON.parse(raw) as { at: number; version: string }) : null;
+    return !!v && v.version === KVKK_VERSION && Date.now() - v.at < PENDING_CONSENT_MS;
+  } catch {
+    return false;
+  }
+}
+
+/** Telefonda Google/Apple'dan dönen adresteki oturum bilgisini alır (#access_token=…&refresh_token=… ya da ?error=…) */
+export function parseAuthCallback(url: string): { accessToken: string; refreshToken: string } | { error: string } | null {
+  if (!url.startsWith(NATIVE_AUTH_REDIRECT)) return null;
+  const params = new URLSearchParams([url.split('#')[1] ?? '', url.split('?')[1]?.split('#')[0] ?? ''].filter(Boolean).join('&'));
+  const accessToken = params.get('access_token');
+  const refreshToken = params.get('refresh_token');
+  if (accessToken && refreshToken) return { accessToken, refreshToken };
+  return { error: params.get('error_description') || params.get('error') || 'Giriş tamamlanamadı.' };
 }
 
 export interface Account { id: string; email: string; fullName: string }
@@ -40,6 +93,13 @@ interface AuthValue {
   /** true dönerse hesap açıldı ama e-posta onayı bekleniyor */
   signUp: (fullName: string, email: string, password: string) => Promise<{ needsConfirm: boolean }>;
   resetPassword: (email: string) => Promise<void>;
+  /** Google / Apple ile giriş: web'de sayfa oraya gider ve geri döner; telefonda tarayıcı açılır */
+  signInWith: (provider: OAuthProvider) => Promise<void>;
+  /** KVKK açık rızasını sunucuya kaydeder */
+  giveConsent: () => Promise<void>;
+  /** Telefonda Google/Apple dönüşünde oluşan hata (gösterilince temizlenir) */
+  oauthError: string | null;
+  clearOAuthError: () => void;
   signOut: () => Promise<void>;
   /** Hesabı kalıcı olarak siler (sahipse işletmeyi de); onay için e-posta yazılır. Sonra oturum kapanır. */
   deleteAccount: (confirmEmail: string) => Promise<void>;
@@ -67,6 +127,8 @@ const ERRORS: [RegExp, string][] = [
   [/signups? (are )?(not allowed|disabled)/i, 'Yeni kayıt şu an kapalı. Yöneticinizden davet isteyin.'],
   [/rate limit|too many requests|security purposes/i, 'Çok fazla deneme yapıldı. Biraz bekleyip tekrar deneyin.'],
   [/unable to validate email|invalid email|invalid format/i, 'Geçerli bir e-posta adresi girin.'],
+  [/provider is not enabled|unsupported provider/i, 'Bu giriş yöntemi şu an kapalı. E-posta ile giriş yapın.'],
+  [/access_denied|cancel/i, 'Giriş iptal edildi.'],
   [/failed to fetch|networkerror|load failed/i, 'Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.'],
 ];
 
@@ -83,9 +145,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [account, setAccount] = useState<Account | null>(null);
   const [loading, setLoading] = useState(SERVER_CONFIGURED);
   const [recovering, setRecovering] = useState(false);
+  const [oauthError, setOAuthError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!SERVER_CONFIGURED) return;
+    // Web: Google/Apple girişi iptal edildi ya da hata verdiyse adres #error_description=… ile döner
+    const back = new URLSearchParams(window.location.hash.replace(/^#/, '') || window.location.search);
+    const backError = back.get('error_description') || back.get('error');
+    if (backError && /^https?:/.test(window.location.protocol)) {
+      setOAuthError(authErrorMessage(new Error(backError)));
+      history.replaceState(null, '', window.location.pathname);
+    }
     let off: (() => void) | undefined;
     let cancelled = false;
     void getSupabase()
@@ -104,6 +174,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
       off?.();
+    };
+  }, []);
+
+  // Telefon: Google/Apple girişinden app.puanto://auth adresiyle uygulamaya dönülür.
+  useEffect(() => {
+    if (!SERVER_CONFIGURED || !isNativeApp()) return;
+    let remove: (() => void) | undefined;
+    let cancelled = false;
+    void (async () => {
+      const [{ App }, { Browser }] = await Promise.all([import('@capacitor/app'), import('@capacitor/browser')]);
+      const handle = await App.addListener('appUrlOpen', ({ url }) => {
+        const res = parseAuthCallback(url);
+        if (!res) return;
+        void Browser.close().catch(() => undefined);
+        if ('error' in res) return setOAuthError(authErrorMessage(new Error(res.error)));
+        void getSupabase()
+          .then((sb) => sb.auth.setSession({ access_token: res.accessToken, refresh_token: res.refreshToken }))
+          .then(({ error }) => error && setOAuthError(authErrorMessage(error)))
+          .catch((e) => setOAuthError(authErrorMessage(e)));
+      });
+      if (cancelled) void handle.remove();
+      else remove = () => void handle.remove();
+    })();
+    return () => {
+      cancelled = true;
+      remove?.();
     };
   }, []);
 
@@ -132,6 +228,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw error;
   }, []);
 
+  const signInWith = useCallback(async (provider: OAuthProvider) => {
+    const sb = await getSupabase();
+    const native = isNativeApp();
+    const { data, error } = await sb.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: native ? NATIVE_AUTH_REDIRECT : redirectUrl(), skipBrowserRedirect: native },
+    });
+    if (error) throw error;
+    if (native && data.url) {
+      const { Browser } = await import('@capacitor/browser');
+      await Browser.open({ url: data.url, presentationStyle: 'popover' });
+    }
+  }, []);
+
+  const giveConsent = useCallback(async () => {
+    const sb = await getSupabase();
+    const { error } = await sb.rpc('kvkk_consent', { version: KVKK_VERSION });
+    if (error) throw new Error(error.message);
+  }, []);
+  const clearOAuthError = useCallback(() => setOAuthError(null), []);
+
   const signOut = useCallback(async () => {
     const sb = await getSupabase();
     const { error } = await sb.auth.signOut();
@@ -155,7 +272,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
   const endRecovery = useCallback(() => setRecovering(false), []);
 
-  const value = useMemo(() => ({ account, loading, signIn, signUp, resetPassword, signOut, deleteAccount, recovering, updatePassword, endRecovery }),
-    [account, loading, signIn, signUp, resetPassword, signOut, deleteAccount, recovering, updatePassword, endRecovery]);
+  const value = useMemo(() => ({ account, loading, signIn, signUp, resetPassword, signInWith, giveConsent, oauthError, clearOAuthError, signOut, deleteAccount, recovering, updatePassword, endRecovery }),
+    [account, loading, signIn, signUp, resetPassword, signInWith, giveConsent, oauthError, clearOAuthError, signOut, deleteAccount, recovering, updatePassword, endRecovery]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
