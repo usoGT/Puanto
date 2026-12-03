@@ -109,8 +109,10 @@ GitHub Actions iş akışları: `web.yml` (Pages, her push'ta), `desktop.yml` (W
 - **iPhone çalışması #6 başarılı: derleme TestFlight'a yüklendi** (02.12.2026).
 
 ### Google / Apple ile giriş (03.12.2026)
-- Kod hazır, `sosyal.sql` Supabase'de çalıştırıldı. Düğmeler Supabase'de sağlayıcı açılınca görünür.
-  Kurulum adımları (KULLANICI): `docs/SOSYAL-GIRIS.md`. Telefonlarda yeni derleme gerekir.
+- Kod hazır, `sosyal.sql` Supabase'de çalıştırıldı. Kurulum adımları: `docs/SOSYAL-GIRIS.md`.
+- **Google ve Apple açıldı ve web'de denendi** (03.12.2026). Google Cloud projesi `puanto-516616`, OAuth client "Puanto Supabase".
+  Apple: Services ID `app.puanto.web`, Key ID `4W4M5598W2` (`.p8` kullanıcıda).
+- ⚠️ **Apple gizli anahtarı 01.06.2027'de sona erer**: öncesinde `node scripts/apple-secret.mjs AuthKey_4W4M5598W2.p8` ile yenile, Supabase → Apple'a yapıştır.
 
 ## 7. App Store Connect'te yapılanlar
 
@@ -130,7 +132,7 @@ GitHub Actions iş akışları: `web.yml` (Pages, her push'ta), `desktop.yml` (W
    (workspace 4), örnek veri aktarıldı ve Supabase'de dosyayla birebir doğrulandı (8 çalışan, 228 puantaj, 8 mesai, 6 gider). Şifre kullanıcıda.
 3. **SIRADAKİ →** App Store Connect → sürüm sayfası → **App Review Information**: deneme hesabının e-posta/şifresi ve kullanıcının iletişim bilgileri (KULLANICI yazar) → Save.
 4. **Gizlilik formunu Publish**, sürüm sayfasında **Build** bölümünden yüklenen derlemeyi seç, **Add for Review → Submit**.
-4b. **Google/Apple girişi kurulumu** (KULLANICI, isteğe bağlı): `docs/SOSYAL-GIRIS.md`. 1.0'a girecekse önce kurulup yeni iPhone derlemesi alınır.
+4b. ~~Google/Apple girişi kurulumu~~ ✅ Supabase'de açık; 1.0'a girmesi için **yeni iPhone derlemesi** alınıp o derleme seçilecek.
 5. **Gmail SMTP** (KULLANICI): Supabase → Authentication → Emails → SMTP. Host `smtp.gmail.com`, port 465,
    kullanıcı/gönderen `usouygulama@gmail.com`, gönderen adı `Puanto`, şifre = Gmail **uygulama şifresi**
    (2 adımlı doğrulama açılınca oluşturulur; kullanıcı kendisi yapıştırır). Sonra `supabase/mail-sablonlari.md`'deki
