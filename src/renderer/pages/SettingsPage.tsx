@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Monitor } from 'lucide-react';
-import { DatabaseBackup, Plus, RotateCcw, Save, Upload } from 'lucide-react';
+import { DatabaseBackup, Plus, RotateCcw, Save, Upload, X } from 'lucide-react';
 import type { Category } from '../../shared/types';
 import { api, errorMessage } from '../lib/api';
 import { useApp } from '../lib/context';
@@ -9,6 +9,7 @@ import WorkspaceSection from '../components/WorkspaceSection';
 import PageHeader from '../components/PageHeader';
 import Modal from '../components/Modal';
 import { Field, FormError, MoneyInput } from '../components/Fields';
+import { StorageUsage } from './ProjectsPage';
 
 const KIND_LABEL = { salary: 'Maaş gideri', overtime: 'Ek mesai ödemesi', other: 'Genel gider' } as const;
 type Kind = keyof typeof KIND_LABEL;
@@ -208,7 +209,60 @@ export default function SettingsPage() {
           <button className="btn-secondary" onClick={() => void addCategory()} disabled={!newCat.trim()}><Plus size={16} /> Kategori ekle</button>
         </div>
       </section>
+
+      <ProjectTypesSection />
     </div>
+  );
+}
+
+/** Proje türleri listesi (Projeler'de seçilir) ve dosya deposu kullanımı */
+function ProjectTypesSection() {
+  const { toast, showError } = useApp();
+  const [types, setTypes] = useState<string[] | null>(null);
+  const [usage, setUsage] = useState({ files: 0, bytes: 0 });
+  const [draft, setDraft] = useState('');
+
+  useEffect(() => {
+    Promise.all([api.projectTypesList(), api.storageUsage()])
+      .then(([t, u]) => { setTypes(t); setUsage(u); })
+      .catch(showError);
+  }, [showError]);
+
+  const save = async (next: string[]) => {
+    try {
+      setTypes(await api.projectTypesSave(next));
+      toast('Proje türleri kaydedildi.');
+    } catch (e) {
+      showError(e);
+    }
+  };
+  const add = async () => {
+    if (!draft.trim() || !types) return;
+    await save([...types, draft.trim()]);
+    setDraft('');
+  };
+
+  return (
+    <section className="card mt-4 px-5 py-4">
+      <h2 className="mb-1 font-semibold">Proje türleri</h2>
+      <p className="mb-2 text-xs text-slate-500">Projeler bölümünde projenin türü bu listeden seçilir. Silinen tür, onu kullanan projelerde yazılı kalır.</p>
+      <div className="mb-3 flex flex-wrap gap-2" aria-label="Proje türleri">
+        {types?.map((t) => (
+          <span key={t} className="inline-flex items-center gap-1 rounded-full border border-slate-300 py-0.5 pl-3 pr-1 text-sm">
+            {t}
+            <button className="rounded-full p-0.5 text-slate-500 hover:bg-red-50 hover:text-red-700" onClick={() => void save(types.filter((x) => x !== t))} aria-label={`${t} türünü sil`}><X size={14} /></button>
+          </span>
+        ))}
+        {types?.length === 0 && <span className="text-sm text-slate-500">Liste boş.</span>}
+      </div>
+      <div className="mb-4 flex gap-2">
+        <input className="input w-72" placeholder="Yeni proje türü" value={draft} maxLength={60}
+          onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void add()} aria-label="Yeni proje türü" />
+        <button className="btn-secondary" onClick={() => void add()} disabled={!draft.trim()}><Plus size={16} /> Tür ekle</button>
+      </div>
+      <StorageUsage {...usage} />
+      <p className="mt-1 text-xs text-slate-500">Ücretsiz planda bütün proje dosyaları için toplam 1 GB yer, dosya başına 50 MB sınır var.</p>
+    </section>
   );
 }
 

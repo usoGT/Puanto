@@ -94,7 +94,7 @@ export default function AccountModal({ onClose, initialTab = 'login' }: { onClos
       <Modal title="Hesabımı sil" onClose={onClose} width="w-[440px]"
         footer={<><button className="btn-secondary" onClick={() => { setDeleting(false); setConfirmMail(''); setError(null); }}>Vazgeç</button>
           <button className="btn-danger" data-testid="account-delete-confirm" disabled={busy || !matches}
-            onClick={() => void run(async () => { await deleteAccount(confirmMail.trim()); toast('Hesabınız silindi.', 'info'); onClose(); })}>
+            onClick={() => void run(async () => { if (isOwner) await window.eromecSync?.removeAllProjectFiles(); await deleteAccount(confirmMail.trim()); toast('Hesabınız silindi.', 'info'); onClose(); })}>
             <Trash2 size={16} /> Kalıcı olarak sil</button></>}>
         <FormError message={error} />
         <div className="grid gap-3 text-sm text-slate-700">

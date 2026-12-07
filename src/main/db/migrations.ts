@@ -326,6 +326,56 @@ export const MIGRATIONS: Migration[] = [
       db.exec('ALTER TABLE employees ADD COLUMN end_date TEXT');
     },
   },
+  {
+    version: 9,
+    name: 'Gelirler ve projeler (dosyalarıyla)',
+    up: (db) => {
+      db.exec(`
+        -- Gelir: nereden geldiği (kayıtlı firma ya da elle yazılan kaynak), ödeme şekli ve açıklamasıyla
+        CREATE TABLE incomes (
+          id             INTEGER PRIMARY KEY AUTOINCREMENT,
+          date           TEXT    NOT NULL,
+          amount_kurus   INTEGER NOT NULL CHECK (amount_kurus > 0),
+          company_id     INTEGER REFERENCES companies(id) ON DELETE RESTRICT,
+          source         TEXT    NOT NULL DEFAULT '',
+          payment_method TEXT    NOT NULL DEFAULT 'transfer' CHECK (payment_method IN ('cash', 'transfer', 'check', 'note', 'card', 'other')),
+          description    TEXT    NOT NULL,
+          created_at     TEXT    NOT NULL DEFAULT (datetime('now')),
+          updated_at     TEXT    NOT NULL DEFAULT (datetime('now')),
+          CHECK (company_id IS NOT NULL OR length(trim(source)) > 0)
+        );
+        CREATE INDEX ix_incomes_date ON incomes(date);
+        CREATE INDEX ix_incomes_company ON incomes(company_id);
+
+        -- Proje (mimari, statik, elektrik ... çizimleri): şantiyeye bağlı, durumu ve ilerlemesiyle
+        CREATE TABLE projects (
+          id         INTEGER PRIMARY KEY AUTOINCREMENT,
+          site_id    INTEGER NOT NULL REFERENCES sites(id) ON DELETE RESTRICT,
+          name       TEXT    NOT NULL CHECK (length(trim(name)) > 0),
+          type       TEXT    NOT NULL DEFAULT '',
+          status     TEXT    NOT NULL DEFAULT 'planned' CHECK (status IN ('planned', 'active', 'completed')),
+          progress   INTEGER NOT NULL DEFAULT 0 CHECK (progress BETWEEN 0 AND 100),
+          notes      TEXT    NOT NULL DEFAULT '',
+          created_at TEXT    NOT NULL DEFAULT (datetime('now')),
+          updated_at TEXT    NOT NULL DEFAULT (datetime('now'))
+        );
+        CREATE INDEX ix_projects_site ON projects(site_id);
+
+        -- Projenin dosyaları: içerik sunucu deposunda (storage_path), burada yalnızca bilgisi durur
+        CREATE TABLE project_files (
+          id           INTEGER PRIMARY KEY AUTOINCREMENT,
+          project_id   INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          name         TEXT    NOT NULL CHECK (length(trim(name)) > 0),
+          size_bytes   INTEGER NOT NULL DEFAULT 0 CHECK (size_bytes >= 0),
+          mime         TEXT    NOT NULL DEFAULT '',
+          storage_path TEXT    NOT NULL UNIQUE,
+          uploaded_by  TEXT    NOT NULL DEFAULT '',
+          created_at   TEXT    NOT NULL DEFAULT (datetime('now'))
+        );
+        CREATE INDEX ix_project_files_project ON project_files(project_id);
+      `);
+    },
+  },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Banknote, BarChart3, CalendarDays, ClipboardCheck, Clock, CircleUserRound, HardHat, Home, LayoutGrid, Menu, Receipt, Settings as SettingsIcon, Users } from 'lucide-react';
+import { Banknote, BarChart3, CalendarDays, ClipboardCheck, Clock, CircleUserRound, FolderKanban, HandCoins, HardHat, Home, LayoutGrid, Menu, Receipt, Settings as SettingsIcon, Users } from 'lucide-react';
 import { AppProvider, useApp } from './lib/context';
 import Logo, { Wordmark } from './components/Logo';
 import { useIsMobile } from './lib/useIsMobile';
@@ -16,8 +16,10 @@ import CalendarPage from './pages/CalendarPage';
 import SitesPage from './pages/SitesPage';
 import AttendancePage from './pages/AttendancePage';
 import PayrollPage from './pages/PayrollPage';
+import IncomesPage from './pages/IncomesPage';
+import ProjectsPage from './pages/ProjectsPage';
 
-export type PageId = 'dashboard' | 'calendar' | 'attendance' | 'payroll' | 'employees' | 'overtime' | 'expenses' | 'sites' | 'reports' | 'settings';
+export type PageId = 'dashboard' | 'calendar' | 'attendance' | 'payroll' | 'employees' | 'overtime' | 'expenses' | 'incomes' | 'sites' | 'projects' | 'reports' | 'settings';
 
 const MENU: { id: PageId; label: string; icon: typeof Home }[] = [
   { id: 'dashboard', label: 'Ana Sayfa', icon: Home },
@@ -27,7 +29,9 @@ const MENU: { id: PageId; label: string; icon: typeof Home }[] = [
   { id: 'employees', label: 'Çalışanlar', icon: Users },
   { id: 'overtime', label: 'Mesailer', icon: Clock },
   { id: 'expenses', label: 'Giderler', icon: Receipt },
+  { id: 'incomes', label: 'Gelirler', icon: HandCoins },
   { id: 'sites', label: 'Şantiyeler', icon: HardHat },
+  { id: 'projects', label: 'Projeler', icon: FolderKanban },
   { id: 'reports', label: 'Raporlar', icon: BarChart3 },
   { id: 'settings', label: 'Ayarlar', icon: SettingsIcon },
 ];
@@ -71,7 +75,9 @@ function Pages({ page, setPage }: { page: PageId; setPage: (p: PageId) => void }
       {page === 'employees' && <EmployeesPage />}
       {page === 'overtime' && <OvertimePage />}
       {page === 'expenses' && <ExpensesPage />}
+      {page === 'incomes' && <IncomesPage />}
       {page === 'sites' && <SitesPage />}
+      {page === 'projects' && <ProjectsPage />}
       {page === 'reports' && <ReportsPage onNavigate={setPage} />}
       {page === 'settings' && <SettingsPage />}
     </>

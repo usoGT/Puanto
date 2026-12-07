@@ -4,11 +4,12 @@ import { BrowserWindow, dialog, ipcMain, nativeTheme, type IpcMainInvokeEvent } 
 import fs from 'node:fs';
 import path from 'node:path';
 import { API_METHODS, IPC_PREFIX, type EroMecApi } from '../shared/api';
-import type { AppSettings, IpcResult, ReportPick, SiteFilter } from '../shared/types';
+import type { AppSettings, IncomeFilter, IpcResult, ReportPick, SiteFilter } from '../shared/types';
 import type { Service } from './db/service';
 import { buildReportCsv, buildReportHtml } from './db/export';
 import { buildAttendanceHtml, buildAttendanceXlsx } from './db/attendance-export';
 import { buildPayrollHtml, buildPayrollXlsx } from './db/payroll-export';
+import { buildIncomeHtml, buildIncomeXlsx } from './db/income-export';
 import { formatPeriod } from '../shared/dates';
 import { UserError } from './db/validation';
 import { todayIso } from '../shared/dates';
@@ -34,7 +35,25 @@ async function writePdf(filePath: string, html: string) {
 export function registerIpc(service: Service, opts: { isTrustedUrl: (url: string) => boolean; backupDir: string }) {
   const win = (e: IpcMainInvokeEvent) => BrowserWindow.fromWebContents(e.sender) ?? undefined;
 
+  const onlineOnly = () => {
+    throw new UserError('Proje dosyaları sunucuda saklanır; dosya yüklemek ve açmak için Puanto\'yu hesapla (çevrimiçi) kullanın.');
+  };
   const dialogHandlers: Partial<Record<keyof EroMecApi, Handler>> = {
+    projectFileUpload: onlineOnly,
+    projectFileOpen: onlineOnly,
+    incomeExport: async (a: { format: 'xlsx' | 'pdf'; filter: IncomeFilter; title: string }, e) => {
+      const data = service.incomeExportData(a?.filter ?? {}, String(a?.title ?? ''));
+      const pdf = a?.format === 'pdf';
+      const r = await dialog.showSaveDialog(win(e)!, {
+        title: pdf ? 'Gelirleri PDF olarak kaydet' : 'Gelirleri Excel olarak kaydet',
+        defaultPath: `${safeFileName(`Gelirler ${todayIso()}`)}.${pdf ? 'pdf' : 'xlsx'}`,
+        filters: [pdf ? { name: 'PDF', extensions: ['pdf'] } : { name: 'Excel çalışma kitabı', extensions: ['xlsx'] }],
+      });
+      if (r.canceled || !r.filePath) return { saved: false };
+      if (pdf) await writePdf(r.filePath, buildIncomeHtml(data));
+      else fs.writeFileSync(r.filePath, await buildIncomeXlsx(data));
+      return { saved: true, path: r.filePath };
+    },
     settingsSave: (s: AppSettings) => {
       const saved = service.settingsSave(s);
       nativeTheme.themeSource = saved.theme;

@@ -9,6 +9,7 @@ export const SYNC_TABLES: { name: string; pk: string }[] = [
   { name: 'companies', pk: 'id' }, { name: 'sites', pk: 'id' }, { name: 'settings', pk: 'key' }, { name: 'expense_categories', pk: 'id' },
   { name: 'attendance_statuses', pk: 'code' }, { name: 'employees', pk: 'id' }, { name: 'overtime_records', pk: 'id' }, { name: 'expenses', pk: 'id' },
   { name: 'attendance', pk: 'id' }, { name: 'payrolls', pk: 'id' }, { name: 'daily_reports', pk: 'id' }, { name: 'activity_log', pk: 'id' },
+  { name: 'incomes', pk: 'id' }, { name: 'projects', pk: 'id' }, { name: 'project_files', pk: 'id' },
 ];
 
 // Yerelde 0/1 tutulan, sunucuda boolean olan sütunlar
@@ -169,6 +170,7 @@ const CONSTRAINTS: [RegExp, string][] = [
   [/sites_company_id_name_key/, 'Bu firmada aynı adda bir şantiye zaten var.'],
   [/ux_salary_payment/, 'Bu çalışana bu ay için zaten ödeme kaydı var.'],
   [/ux_daily_report_date_site/, 'Bu gün ve şantiye için zaten bir günlük rapor var.'],
+  [/ux_projects_site_name/, 'Bu şantiyede aynı adda bir proje zaten var.'],
   [/attendance_employee_id_date_key/, 'Bu gün için puantaj az önce başka bir cihazdan girildi; sayfayı yenileyin.'],
 ];
 

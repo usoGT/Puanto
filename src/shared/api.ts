@@ -6,6 +6,7 @@ import type {
   OvertimeTotals, SalaryPaymentInput, Summary, ActivityEntry, BulkOvertimeInput, BulkOvertimeResult,
   Company, CompanyInput, Site, SiteInput, SiteFilter, ReportPick, DailyReport, DailyReportInput, CalendarDay, DayDetail,
   AttendanceMonth, AttendanceEntry, PayrollMonth, StatusInput,
+  Income, IncomeFilter, IncomeInput, Project, ProjectDetail, ProjectFile, ProjectInput, ProjectStatus,
 } from './types';
 import type { StatusDef } from './attendance';
 
@@ -64,6 +65,28 @@ export interface EroMecApi {
   expenseDelete(id: number): Promise<void>;
   salaryPaymentCreate(input: SalaryPaymentInput): Promise<Expense>;
 
+  incomesList(filter: IncomeFilter): Promise<Income[]>;
+  incomeCreate(args: { input: IncomeInput; force?: boolean }): Promise<CreateResult<Income>>;
+  incomeUpdate(args: { id: number; input: IncomeInput }): Promise<Income>;
+  incomeDelete(id: number): Promise<void>;
+  /** Filtredeki gelirleri Excel ya da PDF olarak verir (title: dönem/filtre açıklaması) */
+  incomeExport(args: { format: 'xlsx' | 'pdf'; filter: IncomeFilter; title: string }): Promise<{ saved: boolean; path?: string }>;
+
+  projectsList(filter?: { siteId?: number; status?: ProjectStatus; type?: string }): Promise<Project[]>;
+  projectGet(id: number): Promise<ProjectDetail>;
+  projectSave(args: { id?: number; input: ProjectInput }): Promise<Project>;
+  /** Projeyi bütün dosyalarıyla (depodaki içerik dahil) siler */
+  projectDelete(id: number): Promise<unknown>;
+  /** Dosyayı sunucu deposuna yükler ve projeye ekler (yalnızca çevrimiçi hesapta) */
+  projectFileUpload(args: { projectId: number; file: File }): Promise<ProjectFile>;
+  /** Dosyayı indirir (bilgisayarda) ya da paylaşma menüsünde açar (telefonda) */
+  projectFileOpen(id: number): Promise<{ saved: boolean; path?: string }>;
+  projectFileDelete(id: number): Promise<unknown>;
+  projectTypesList(): Promise<string[]>;
+  projectTypesSave(types: string[]): Promise<string[]>;
+  /** Yüklenen dosyaların sayısı ve toplam boyutu */
+  storageUsage(): Promise<{ files: number; bytes: number }>;
+
   /** Ana sayfa özeti; firma/şantiye verilirse yalnızca ona göre hesaplanır */
   dashboard(args: string | ({ today: string } & SiteFilter)): Promise<Dashboard>;
   summary(args: { from: string; to: string } & SiteFilter): Promise<Summary>;
@@ -87,6 +110,9 @@ export const API_METHODS: (keyof EroMecApi)[] = [
   'attendanceMonth', 'attendanceSet', 'attendanceFill', 'attendanceExport', 'attendanceStatusesList', 'attendanceStatusSave', 'attendanceStatusDelete',
   'payrollMonth', 'payrollSave', 'payrollUndo', 'payrollExport',
   'categoriesList', 'categoryCreate', 'categoryUpdate', 'categoryDelete', 'expensesList', 'expenseCreate', 'expenseUpdate', 'expenseDelete', 'salaryPaymentCreate',
+  'incomesList', 'incomeCreate', 'incomeUpdate', 'incomeDelete', 'incomeExport',
+  'projectsList', 'projectGet', 'projectSave', 'projectDelete', 'projectFileUpload', 'projectFileOpen', 'projectFileDelete',
+  'projectTypesList', 'projectTypesSave', 'storageUsage',
   'dashboard', 'summary', 'activityList', 'reportExportCsv', 'reportExportPdf',
   'settingsGet', 'settingsSave', 'backupCreate', 'backupRestore', 'dbInfo',
 ];
@@ -97,6 +123,7 @@ export const READ_METHODS: ReadonlySet<keyof EroMecApi> = new Set<keyof EroMecAp
   'calendarMonth', 'dayDetail', 'attendanceMonth', 'attendanceExport', 'attendanceStatusesList',
   'payrollMonth', 'payrollExport', 'categoriesList', 'expensesList', 'dashboard', 'summary', 'activityList',
   'reportExportCsv', 'reportExportPdf', 'settingsGet', 'backupCreate', 'dbInfo',
+  'incomesList', 'incomeExport', 'projectsList', 'projectGet', 'projectFileOpen', 'projectTypesList', 'storageUsage',
 ]);
 
 export const IPC_PREFIX = 'eromec:';

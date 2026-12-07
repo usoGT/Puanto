@@ -121,6 +121,14 @@ GitHub Actions iş akışları: `web.yml` (Pages, her push'ta), `desktop.yml` (W
 - **Denendi** (03.12.2026): kullanıcının bilgisayarında 2.0.1 → 2.0.2 otomatik güncellendi.
 - Mac masaüstü uygulaması yok; Mac'te web sürümü (Safari → Dosya → Dock'a Ekle).
 
+### Gelirler ve projeler (07.12.2026, sürüm 2.1.0)
+- **Gelirler** (`incomes`): tarih, tutar, firma (`company_id`) ya da elle kaynak (`source`), ödeme şekli (nakit/havale/çek/senet/kart/diğer), açıklama zorunlu.
+  Gelir-gider karşılaştırması yok (kullanıcı istemedi); projeye/şantiyeye bağlı değil.
+- **Projeler** (`projects` + `project_files`): proje = yüklenen dosyalar (çizim/belge), şantiyeye bağlı; tür listesi Ayarlar'da (`settings.projectTypes`).
+  Dosya içeriği Supabase Storage `projeler` kovasında, yol `{workspace_id}/{proje}/{uuid}-{güvenli ad}`; politikalar işletme klasörüne göre.
+  Yükleme/açma yalnızca hesapla (çevrimiçi); hesapsız masaüstünde düğme kapalı. Sahip hesabını silince önce depodaki dosyalar silinir (`removeAllProjectFiles`).
+- Sunucu: `supabase/gelir-proje.sql` (Supabase'e MCP ile uygulandı ve doğrulandı). Eski uygulamalar bilmedikleri tabloları yok sayar.
+
 ## 7. App Store Connect'te yapılanlar
 
 - Alt başlık "Personel, mesai, gider takibi", kategori İş + Verimlilik.
@@ -147,6 +155,8 @@ GitHub Actions iş akışları: `web.yml` (Pages, her push'ta), `desktop.yml` (W
 6. **Gerçek kullanıcı denemesi**: kayıt → firma oluştur → şef firma koduyla katılır.
 7. **Avukat kontrolü**: kayıt formundaki açık rıza metni ve `src/renderer/public/gizlilik.html`.
 8. Android Play Store: **şimdilik gerekmiyor** (kullanıcı kararı, 03.12.2026). İleride istenirse: Play Console hesabı + imza anahtarı + 4 Secret (`docs/TELEFON.md`).
+9. **Gelirler/Projeler yayını**: masaüstü 2.1.0'ı Actions'tan "yayinla" ile yayınla; iPhone #8 derlemesi (Apple #7'yi onaylarsa güncelleme olarak gönder).
+   Telefonda dosya yükleme/açma gerçek cihazda denenmedi.
 
 ## 9. Bilinen notlar
 

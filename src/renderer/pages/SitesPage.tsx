@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Building2, Eye, HardHat, Pencil, Plus, Trash2, UserPlus } from 'lucide-react';
-import type { Company, Employee, Site, Summary } from '../../shared/types';
+import type { Company, Employee, Project, Site, Summary } from '../../shared/types';
 import { formatDate, monthRange, todayIso } from '../../shared/dates';
 import { formatMinutes } from '../../shared/overtime';
 import { api } from '../lib/api';
@@ -11,6 +11,7 @@ import DataTable from '../components/DataTable';
 import Modal from '../components/Modal';
 import { SiteSelect } from '../components/SiteSelect';
 import { CompanyForm, SiteForm } from './SiteForms';
+import { ProgressBar, ProjectFilesModal, ProjectStatusBadge } from './ProjectsPage';
 
 export default function SitesPage() {
   const { toast, confirm, showError } = useApp();
@@ -120,13 +121,16 @@ function SiteDetailModal({ site, sites, onClose, onChanged }: { site: Site; site
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [month, setMonth] = useState<Summary | null>(null);
   const [assignOpen, setAssignOpen] = useState(false);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [projectId, setProjectId] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     try {
       const m = monthRange(todayIso());
-      const [emps, sum] = await Promise.all([api.employeesList(), api.summary({ ...m, siteId: site.id })]);
+      const [emps, sum, pj] = await Promise.all([api.employeesList(), api.summary({ ...m, siteId: site.id }), api.projectsList({ siteId: site.id })]);
       setEmployees(emps);
       setMonth(sum);
+      setProjects(pj);
     } catch (e) {
       showError(e);
     }
@@ -179,7 +183,25 @@ function SiteDetailModal({ site, sites, onClose, onChanged }: { site: Site; site
             </tbody>
           </table>
         )}
+        {projects.length > 0 && (
+          <>
+            <h3 className="mb-1 mt-4 font-semibold">Projeler ({projects.length})</h3>
+            <ul className="divide-y divide-slate-200 rounded border border-slate-200" aria-label="Şantiye projeleri">
+              {projects.map((p) => (
+                <li key={p.id}>
+                  <button className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-brand-50" onClick={() => setProjectId(p.id)}>
+                    <span className="min-w-0 flex-1 truncate text-sm font-medium">{p.name}{p.type && <span className="ml-1 text-xs font-normal text-slate-500">· {p.type}</span>}</span>
+                    <span className="hidden w-40 sm:block"><ProgressBar value={p.progress} /></span>
+                    <ProjectStatusBadge status={p.status} />
+                    <span className="w-14 text-right text-xs text-slate-500">{p.fileCount} dosya</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </Modal>
+      {projectId !== null && <ProjectFilesModal projectId={projectId} onClose={() => setProjectId(null)} onChanged={() => void load()} />}
       {assignOpen && <AssignEmployeesModal site={site} employees={employees} onClose={() => setAssignOpen(false)} onDone={() => { void load(); onChanged(); }} />}
     </>
   );

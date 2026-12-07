@@ -167,11 +167,11 @@ describe('artımlı indirme', () => {
 });
 
 describe('kurulum', () => {
-  it("isletme.sql'den sosyal.sql'e kadar (sırayla) tekrar çalıştırılabilir; veriler korunur", async () => {
+  it("isletme.sql'den gelir-proje.sql'e kadar (sırayla) tekrar çalıştırılabilir; veriler korunur", async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
     const a = await owner('tekrar@x.com', 'Tekrar Ltd.');
-    for (const f of ['isletme.sql', 'kvkk.sql', 'ekip.sql', 'hesap.sql', 'ayrilis.sql', 'sosyal.sql']) await pg.db.exec(fs.readFileSync(path.join(__dirname, '..', 'supabase', f), 'utf8'));
+    for (const f of ['isletme.sql', 'kvkk.sql', 'ekip.sql', 'hesap.sql', 'ayrilis.sql', 'sosyal.sql', 'gelir-proje.sql']) await pg.db.exec(fs.readFileSync(path.join(__dirname, '..', 'supabase', f), 'utf8'));
     expect((await pg.as<{ name: string }>(a, 'select name from companies')).map((c) => c.name)).toEqual(['Tekrar Ltd.']);
   });
 });
@@ -281,5 +281,63 @@ describe('hesap silme (hesap.sql)', () => {
     }
     expect((await pg.rpc<{ workspaceId: number | null }>(m, 'me_json')).workspaceId).toBeNull();
     expect((await pg.as(other, 'select name from companies')).length).toBe(1);
+  });
+});
+
+describe('gelirler ve projeler (gelir-proje.sql)', () => {
+  it('eşitlenir, işletmeye özeldir, başka işletmenin firmasına/şantiyesine bağlanamaz', async () => {
+    const a = await owner('gp-a@x.com', 'Gelir A');
+    const b = await owner('gp-b@x.com', 'Gelir B');
+    const sef = await member('gp-sef@x.com', a);
+    const ca = await firstCompany(a);
+    const cb = await firstCompany(b);
+    const wsA = (await pg.rpc<{ workspaceId: number }>(a, 'me_json')).workspaceId;
+    const t0 = (await pg.rpc<{ serverTime: string }>(a, 'pull_all')).serverTime;
+
+    await pg.rpc(a, 'apply_changes', { changes: { deletes: [], upserts: [
+      { t: 'sites', row: { id: 7701, company_id: ca, name: 'Gelir Şantiyesi' } },
+      { t: 'incomes', row: { id: 7801, date: '2026-12-01', amount_kurus: 150000, company_id: ca, source: '', payment_method: 'transfer', description: 'Hakediş 1' } },
+      { t: 'incomes', row: { id: 7802, date: '2026-12-02', amount_kurus: 5000, company_id: null, source: 'Hurda satışı', payment_method: 'cash', description: 'Demir' } },
+      { t: 'projects', row: { id: 7901, site_id: 7701, name: 'Statik proje', type: 'Statik', status: 'active', progress: 40, notes: '' } },
+      { t: 'project_files', row: { id: 7951, project_id: 7901, name: 'kat-1.pdf', size_bytes: 1200, mime: 'application/pdf', storage_path: `${wsA}/7901/x-kat-1.pdf`, uploaded_by: 'A' } },
+    ] } });
+
+    // Şef de görür; artımlı indirmede gelir ve projeler gelir
+    expect((await pg.as(sef, 'select id from incomes')).length).toBe(2);
+    const inc = await pg.rpc<{ data: Record<string, { id: number; workspace_id?: number }[]> }>(a, 'pull_since', { since: t0 });
+    expect(inc.data.incomes.map((r) => r.id).sort()).toEqual([7801, 7802]);
+    expect(inc.data.projects[0]).not.toHaveProperty('workspace_id');
+    expect(inc.data.project_files.map((r) => r.id)).toEqual([7951]);
+
+    // B hiçbirini görmez; A'nın firmasına gelir, A'nın şantiyesine proje bağlayamaz
+    for (const t of ['incomes', 'projects', 'project_files']) expect(await pg.as(b, `select * from ${t}`)).toEqual([]);
+    await expect(pg.rpc(b, 'apply_changes', { changes: { deletes: [], upserts: [
+      { t: 'incomes', row: { id: 7811, date: '2026-12-01', amount_kurus: 100, company_id: ca, source: '', payment_method: 'cash', description: 'x' } }] } })).rejects.toThrow(/başka bir işletmeye/);
+    await expect(pg.rpc(b, 'apply_changes', { changes: { deletes: [], upserts: [
+      { t: 'projects', row: { id: 7911, site_id: 7701, name: 'Sızma', type: '', status: 'planned', progress: 0, notes: '' } }] } })).rejects.toThrow();
+    await pg.rpc(b, 'apply_changes', { changes: { deletes: [], upserts: [
+      { t: 'incomes', row: { id: 7812, date: '2026-12-01', amount_kurus: 100, company_id: cb, source: '', payment_method: 'card', description: 'B geliri' } }] } });
+
+    // Kurallar: kaynak ya da firma şart, açıklama şart, aynı şantiyede aynı proje adı olmaz
+    await expect(pg.as(a, `insert into incomes (date, amount_kurus, source, payment_method, description) values ('2026-12-03', 100, '', 'cash', 'x')`)).rejects.toThrow();
+    await expect(pg.as(a, `insert into incomes (date, amount_kurus, source, payment_method, description) values ('2026-12-03', 100, 'Kira', 'cash', ' ')`)).rejects.toThrow();
+    await expect(pg.as(a, `insert into projects (site_id, name) values (7701, 'Mimari proje')`)).resolves.toBeDefined();
+    await expect(pg.as(a, `insert into projects (site_id, name) values (7701, 'MIMARI PROJE')`)).rejects.toThrow(/ux_projects_site_name/);
+    // Dosya yolu işletmenin klasöründe olmalı
+    await expect(pg.as(a, `insert into project_files (project_id, name, storage_path) values (7901, 'y.pdf', '999999/7901/y.pdf')`)).rejects.toThrow(/başka bir işletmeye/);
+
+    // Firmanın geliri varken firma silinemez; proje silinince dosyaları da gider ve silme izi kalır
+    await expect(pg.rpc(a, 'apply_changes', { changes: { deletes: [{ t: 'companies', pk: String(ca) }], upserts: [] } })).rejects.toThrow();
+    const t1 = (await pg.rpc<{ serverTime: string }>(a, 'pull_all')).serverTime;
+    await pg.rpc(a, 'apply_changes', { changes: { deletes: [{ t: 'project_files', pk: '7951' }, { t: 'projects', pk: '7901' }], upserts: [] } });
+    const del = await pg.rpc<{ deletes: { t: string; pk: string }[] }>(a, 'pull_since', { since: t1 });
+    expect(del.deletes).toEqual(expect.arrayContaining([{ t: 'projects', pk: '7901' }, { t: 'project_files', pk: '7951' }]));
+
+    const pub = await pg.db.query<{ tablename: string }>(`select tablename from pg_publication_tables where pubname = 'supabase_realtime'`);
+    expect(pub.rows.map((r) => r.tablename)).toEqual(expect.arrayContaining(['incomes', 'projects', 'project_files']));
+
+    // Sahip hesabını silince işletmenin gelir ve projeleri de gider
+    await pg.rpc(b, 'account_delete', { confirm_email: 'gp-b@x.com' });
+    expect((await pg.db.query(`select 1 from incomes where id = 7812`)).rows).toEqual([]);
   });
 });

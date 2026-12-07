@@ -262,7 +262,7 @@ export interface Dashboard {
 export interface ActivityEntry {
   id: number;
   createdAt: string;
-  entity: 'employee' | 'overtime' | 'expense' | 'settings' | 'backup' | 'site' | 'report' | 'attendance';
+  entity: 'employee' | 'overtime' | 'expense' | 'settings' | 'backup' | 'site' | 'report' | 'attendance' | 'income' | 'project';
   action: 'create' | 'update' | 'delete' | 'restore';
   summary: string;
 }
@@ -436,3 +436,84 @@ export interface CreateResult<T> {
 }
 
 export type IpcResult<T> = { ok: true; data: T } | { ok: false; error: string };
+
+// ---------- Gelirler ----------
+
+export type PaymentMethod = 'cash' | 'transfer' | 'check' | 'note' | 'card' | 'other';
+
+export interface Income {
+  id: number;
+  date: string;
+  amountKurus: number;
+  /** Kayıtlı firmadan geldiyse firma; yoksa source (elle yazılan kaynak) */
+  companyId: number | null;
+  companyName: string | null;
+  source: string;
+  paymentMethod: PaymentMethod;
+  description: string;
+  createdAt: string;
+}
+
+export interface IncomeInput {
+  date: string;
+  amountKurus: number;
+  companyId?: number | null;
+  source?: string;
+  paymentMethod: PaymentMethod;
+  description: string;
+}
+
+export interface IncomeFilter {
+  from?: string;
+  to?: string;
+  companyId?: number;
+  paymentMethod?: PaymentMethod;
+  search?: string;
+}
+
+// ---------- Projeler ----------
+
+export type ProjectStatus = 'planned' | 'active' | 'completed';
+
+export interface Project {
+  id: number;
+  siteId: number;
+  siteName: string;
+  companyName: string;
+  name: string;
+  /** Proje türü (Mimari, Statik ...); listesi Ayarlar'da */
+  type: string;
+  status: ProjectStatus;
+  /** İlerleme yüzdesi (0-100) */
+  progress: number;
+  notes: string;
+  fileCount: number;
+  totalBytes: number;
+  updatedAt: string;
+}
+
+export type ProjectInput = Pick<Project, 'siteId' | 'name' | 'type' | 'status' | 'progress' | 'notes'>;
+
+export interface ProjectFile {
+  id: number;
+  projectId: number;
+  name: string;
+  sizeBytes: number;
+  mime: string;
+  storagePath: string;
+  uploadedBy: string;
+  createdAt: string;
+}
+
+export interface ProjectDetail extends Project {
+  files: ProjectFile[];
+}
+
+export interface ProjectFileInput {
+  projectId: number;
+  name: string;
+  sizeBytes: number;
+  mime: string;
+  storagePath: string;
+  uploadedBy?: string;
+}

@@ -52,8 +52,15 @@
 - [x] Mağaza sayfası: metinler, kategori, 6 ekran görüntüsü (`scripts/store-shots.mjs`), gizlilik formu (doldu, Publish bekliyor), yaş 4+, ücretsiz, yalnızca Türkiye, inceleme notu
 - [x] iPhone iş akışı: arşiv imzasız, imza yüklemede; Intel Mac (`macos-15-intel`)
 - [x] TestFlight'a yükleme çalışıyor (çalışma #6, Xcode 26)
-- [ ] KULLANICI: deneme hesabı aç + `docs/ornek-veri/Puanto-ornek-veri.db`'yi aktar; App Review Information'a hesap ve iletişim bilgisi
-- [ ] Gizlilik formunu Publish, derlemeyi seç, incelemeye gönder
+- [x] Deneme hesabı + örnek veri, App Review Information
+- [x] Gizlilik formu, derleme #7, incelemeye gönderildi (03.12.2026)
+
+## Faz 9 – Gelirler ve projeler (07.12.2026)
+- [x] Gelirler sayfası: tarih, tutar, nereden geldiği (kayıtlı firma ya da elle), ödeme şekli, zorunlu açıklama; filtre, toplam, Excel/PDF
+- [x] Projeler sayfası: şantiyeye bağlı, tür (Ayarlar'daki listeden), durum (Başlamadı/Devam ediyor/Tamamlandı) + ilerleme %, birden çok dosya
+- [x] Dosyalar Supabase Storage'da (`projeler` kovası, özel, dosya başına 50 MB, ücretsiz planda toplam 1 GB); Ayarlar'da depo kullanımı
+- [x] Sunucu: `supabase/gelir-proje.sql` (Supabase'e uygulandı)
+- [ ] Yeni masaüstü sürümü (2.1.0) yayınla, iPhone derlemesi (#8)
 
 ## Sırada ne olabilir
 - Gerçek kullanımdan gelen geri bildirimler

@@ -56,6 +56,8 @@ export function saveCompany(db: Db, companyId: number | undefined, input: Compan
 export function deleteCompany(db: Db, companyId: number) {
   const c = getCompany(db, id(companyId, 'Firma'));
   if (c.siteCount > 0) fail(`"${c.name}" firmasına bağlı ${c.siteCount} şantiye var. Önce şantiyeleri silin veya başka firmaya taşıyın.`);
+  const inc = db.get<{ n: number }>('SELECT COUNT(*) AS n FROM incomes WHERE company_id = ?', [c.id])!.n;
+  if (inc > 0) fail(`"${c.name}" firmasından kaydedilmiş ${inc} gelir var. Geçmiş kayıtların korunması için silinemez.`);
   db.tx(() => {
     db.run('DELETE FROM companies WHERE id = ?', [c.id]);
     logActivity(db, 'site', c.id, 'delete', `Firma silindi: ${c.name}`);
@@ -130,6 +132,10 @@ export function deleteSite(db: Db, siteId: number): { deleted: boolean; reason?:
   const ot = count('overtime_records');
   const ex = count('expenses');
   const rp = count('daily_reports');
+  const pj = count('projects');
+  if (pj > 0) {
+    return { deleted: false, reason: `"${s.name}" şantiyesine bağlı ${pj} proje var. Önce Projeler'den onları silin ya da şantiyeyi "Tamamlandı" olarak işaretleyin.` };
+  }
   if (ot + ex + rp > 0) {
     return {
       deleted: false,

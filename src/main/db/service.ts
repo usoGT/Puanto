@@ -10,6 +10,9 @@ import * as calendar from './calendar';
 import * as attendance from './attendance';
 import type { AttendanceExportData } from './attendance-export';
 import * as payroll from './payroll';
+import * as incomes from './incomes';
+import * as projects from './projects';
+import type { IncomeExportData } from './income-export';
 import type { PayrollExportData } from './payroll-export';
 import { listActivity, logActivity } from './activity';
 import { getSchemaVersion } from './migrations';
@@ -18,6 +21,7 @@ import type { ReportData } from './export';
 import type {
   EmployeeInput, ExpenseFilter, ExpenseInput, OvertimeFilter, OvertimeInput, SalaryPaymentInput, AppSettings,
   BulkOvertimeInput, CompanyInput, SiteInput, SiteFilter, ReportPick, DailyReportInput, AttendanceEntry, Category, StatusInput,
+  IncomeFilter, IncomeInput, ProjectInput, ProjectStatus, ProjectFileInput,
 } from '../../shared/types';
 
 const siteFilter = (a: SiteFilter | undefined): SiteFilter => ({ siteId: a?.siteId || undefined, companyId: a?.companyId || undefined });
@@ -103,6 +107,33 @@ export function createService(db: Db) {
     expenseUpdate: (a: { id: number; input: ExpenseInput }) => expenses.updateExpense(db, a?.id, a?.input),
     expenseDelete: (id: number) => expenses.deleteExpense(db, id),
     salaryPaymentCreate: (input: SalaryPaymentInput) => expenses.createSalaryPayment(db, input),
+
+    incomesList: (f: IncomeFilter) => incomes.listIncomes(db, f ?? {}),
+    incomeCreate: (a: { input: IncomeInput; force?: boolean }) => incomes.createIncome(db, a?.input, a?.force === true),
+    incomeUpdate: (a: { id: number; input: IncomeInput }) => incomes.updateIncome(db, a?.id, a?.input),
+    incomeDelete: (id: number) => incomes.deleteIncome(db, id),
+    incomeExportData: (filter: IncomeFilter, title: string): IncomeExportData => {
+      const rows = incomes.listIncomes(db, filter ?? {}).reverse();
+      return {
+        incomes: rows,
+        totalKurus: incomes.incomeTotal(rows),
+        title: String(title ?? ''),
+        companyName: settings.getSettings(db).companyName,
+        currencySymbol: settings.currencySymbol(db),
+        generatedAt: new Date(),
+      };
+    },
+
+    projectsList: (f?: { siteId?: number; status?: ProjectStatus; type?: string }) => projects.listProjects(db, f),
+    projectGet: (id: number) => projects.getProject(db, id),
+    projectSave: (a: { id?: number; input: ProjectInput }) => projects.saveProject(db, a?.id, a?.input),
+    projectDelete: (id: number) => projects.deleteProject(db, id),
+    projectFileAdd: (input: ProjectFileInput) => projects.addProjectFile(db, input),
+    projectFileGet: (id: number) => projects.getProjectFile(db, id),
+    projectFileDelete: (id: number) => projects.deleteProjectFile(db, id),
+    projectTypesList: () => projects.listProjectTypes(db),
+    projectTypesSave: (types: string[]) => projects.saveProjectTypes(db, types),
+    storageUsage: () => projects.storageUsage(db),
 
     // Eski çağrılar için düz tarih de kabul edilir; yenisi { today, siteId?, companyId? }
     dashboard: (arg: string | ({ today: string } & SiteFilter)) =>

@@ -8,7 +8,8 @@ import { createService } from '../main/db/service';
 import { UserError } from '../main/db/validation';
 import { API_METHODS, type EroMecApi } from '../shared/api';
 import { formatPeriod, todayIso } from '../shared/dates';
-import type { AppSettings, ReportPick, SiteFilter, ThemeMode } from '../shared/types';
+import type { AppSettings, IncomeFilter, ReportPick, SiteFilter, ThemeMode } from '../shared/types';
+import { MAX_FILE_BYTES } from '../shared/catalog';
 import type { CopyMeta, EroMecHost } from '../shared/host';
 import { READ_METHODS } from '../shared/api';
 import { getSupabase, SERVER_CONFIGURED } from '../renderer/lib/auth';
@@ -60,6 +61,8 @@ export interface SyncController {
   legacyAvailable(): Promise<boolean>;
   /** Masaüstü: bu bilgisayardaki eski veriyi hesaba aktarır; sonuç özeti döner (vazgeçilirse null) */
   importLegacy(): Promise<string | null>;
+  /** İşletmenin sunucu deposundaki bütün proje dosyalarını siler (sahip hesabını silmeden önce) */
+  removeAllProjectFiles(): Promise<void>;
 }
 
 export interface SiteMember { userId: string; email: string; fullName: string; isOwner: boolean }
@@ -285,6 +288,23 @@ function pickFile(accept: string): Promise<File | null> {
 
 const offline = () => Promise.reject(new Error('Sunucu bağlı değil.'));
 
+/** Proje dosyalarının durduğu Supabase Storage kovası (projeler.sql) */
+const BUCKET = 'projeler';
+/** Depo yolunda yalnızca güvenli karakterler (Türkçe harfler ve boşluk dönüştürülür); asıl ad veritabanında durur */
+function storageName(name: string): string {
+  const map: Record<string, string> = { ç: 'c', Ç: 'C', ğ: 'g', Ğ: 'G', ı: 'i', İ: 'I', ö: 'o', Ö: 'O', ş: 's', Ş: 'S', ü: 'u', Ü: 'U' };
+  const clean = name.replace(/[çÇğĞıİöÖşŞüÜ]/g, (c) => map[c]).replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^_+|_+$/g, '');
+  return (clean || 'dosya').slice(-80);
+}
+async function removeStored(paths: string[]) {
+  if (!paths.length) return;
+  const sb = await getSupabase();
+  for (let i = 0; i < paths.length; i += 100) {
+    const { error } = await sb.storage.from(BUCKET).remove(paths.slice(i, i + 100));
+    if (error) console.error('[Puanto] depodan silinemedi:', error.message);
+  }
+}
+
 const scopeSuffix = (label: string) => (label.startsWith('Bütün') ? '' : ` ${label.replace(/ \(bütün şantiyeler\)$/, '')}`);
 
 export async function installWebApi(): Promise<void> {
@@ -425,6 +445,59 @@ Tekrar aktarılırsa yarıda kalan kısımdaki bazı kayıtlar (gider, mesai) ç
     },
   };
 
+  extra.incomeExport = async (a: { format: 'xlsx' | 'pdf'; filter: IncomeFilter; title: string }) => {
+    const m = await import('../main/db/income-export');
+    const data = service.incomeExportData(a?.filter ?? {}, String(a?.title ?? ''));
+    const base = safeFileName(`Gelirler ${todayIso()}`);
+    if (a?.format === 'pdf') return deliverPdf(`${base}.pdf`, m.buildIncomeHtml(data));
+    return deliver(`${base}.xlsx`, await m.buildIncomeXlsx(data), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  };
+  const needServer = () => {
+    throw new UserError('Proje dosyaları sunucuda saklanır; dosya yüklemek için hesabınızla giriş yapın.');
+  };
+  extra.projectFileUpload = needServer;
+  extra.projectFileOpen = needServer;
+  if (online) {
+    extra.projectFileUpload = async (a: { projectId: number; file: File }) => {
+      const file = a?.file;
+      if (!(file instanceof Blob)) throw new UserError('Dosya seçilmedi.');
+      if (file.size > MAX_FILE_BYTES) throw new UserError(`"${file.name}" çok büyük (en fazla 50 MB).`);
+      const project = service.projectGet(a.projectId);
+      const ws = engine?.me?.workspaceId;
+      if (!ws) throw new UserError('Önce bir işletmeye katılın.');
+      const path = `${ws}/${project.id}/${crypto.randomUUID()}-${storageName(file.name)}`;
+      const sb = await getSupabase();
+      const { error } = await sb.storage.from(BUCKET).upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: false });
+      if (error) {
+        if (/exceeded|too large|payload/i.test(error.message)) throw new UserError(`"${file.name}" yüklenemedi: dosya çok büyük ya da depo dolu.`);
+        throw new UserError(`"${file.name}" yüklenemedi: ${/fetch|network/i.test(error.message) ? 'internet bağlantınızı kontrol edin.' : error.message}`);
+      }
+      try {
+        return service.projectFileAdd({
+          projectId: project.id, name: file.name, sizeBytes: file.size, mime: file.type, storagePath: path,
+          uploadedBy: engine?.me?.fullName || engine?.me?.email || '',
+        });
+      } catch (e) {
+        await removeStored([path]);
+        throw e;
+      }
+    };
+    extra.projectFileOpen = async (fileId: number) => {
+      const f = service.projectFileGet(fileId);
+      const { data, error } = await (await getSupabase()).storage.from(BUCKET).download(f.storagePath);
+      if (error || !data) throw new UserError(`"${f.name}" açılamadı${error ? `: ${/fetch|network/i.test(error.message) ? 'internet bağlantınızı kontrol edin.' : error.message}` : '.'}`);
+      return deliver(f.name, new Uint8Array(await data.arrayBuffer()), f.mime || 'application/octet-stream');
+    };
+    extra.projectFileDelete = async (fileId: number) => {
+      const { storagePath } = service.projectFileDelete(fileId);
+      await removeStored([storagePath]);
+    };
+    extra.projectDelete = async (projectId: number) => {
+      const { storagePaths } = service.projectDelete(projectId);
+      await removeStored(storagePaths);
+    };
+  }
+
   if (online) {
     // Görünüm (gece modu) cihaza özeldir: sunucuya yazılmaz, tarayıcıda saklanır.
     extra.settingsGet = () => ({ ...service.settingsGet(), theme: readTheme() });
@@ -503,13 +576,17 @@ Tekrar aktarılırsa yarıda kalan kısımdaki bazı kayıtlar (gider, mesai) ç
         await saveCopyNow();
         return r.imported ?? null;
       },
+      removeAllProjectFiles: async () => {
+        const paths = db.all<{ p: string }>('SELECT storage_path AS p FROM project_files').map((r) => r.p);
+        await removeStored(paths);
+      },
       ...siteApi,
       ...workspaceApi,
     }
     : {
       online: false, me: null, readOnly: false, lastRefreshChanged: false, onRemoteChange: async () => () => undefined, connect: offline, refresh: offline, disconnect: () => Promise.resolve(),
       siteMembers: offline, siteShare: offline, siteUnshare: offline, copyInfo: async () => null, openCopy: offline,
-      legacyAvailable: async () => false, importLegacy: offline,
+      legacyAvailable: async () => false, importLegacy: offline, removeAllProjectFiles: async () => undefined,
       workspaceCreate: offline, workspaceJoin: offline, workspaceCode: offline, workspaceResetCode: offline, workspaceMembers: offline, workspaceAddMember: offline, workspaceRemoveMember: offline,
     };
 }
