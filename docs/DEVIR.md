@@ -155,7 +155,7 @@ GitHub Actions iş akışları: `web.yml` (Pages, her push'ta), `desktop.yml` (W
 6. **Gerçek kullanıcı denemesi**: kayıt → firma oluştur → şef firma koduyla katılır.
 7. **Avukat kontrolü**: kayıt formundaki açık rıza metni ve `src/renderer/public/gizlilik.html`.
 8. Android Play Store: **şimdilik gerekmiyor** (kullanıcı kararı, 03.12.2026). İleride istenirse: Play Console hesabı + imza anahtarı + 4 Secret (`docs/TELEFON.md`).
-9. **Gelirler/Projeler yayını**: masaüstü 2.1.0'ı Actions'tan "yayinla" ile yayınla; iPhone #8 derlemesi (Apple #7'yi onaylarsa güncelleme olarak gönder).
+9. **Gelirler/Projeler yayını**: masaüstü 2.1.0'ı Actions'tan "yayinla" ile yayınla. iPhone 2.1.0 (8) TestFlight'a yüklendi (07.12.2026); Apple #7'yi onaylarsa bunu güncelleme olarak gönder.
    Telefonda dosya yükleme/açma gerçek cihazda denenmedi.
 
 ## 9. Bilinen notlar
