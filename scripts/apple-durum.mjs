@@ -52,7 +52,7 @@ if (!app) throw new Error(`${BUNDLE_ID} bulunamadı`);
 
 const versions = await get(`/v1/apps/${app.id}/appStoreVersions?limit=5&fields[appStoreVersions]=versionString,appStoreState,appVersionState,createdDate,releaseType`);
 const subs = await get(`/v1/reviewSubmissions?filter[app]=${app.id}&limit=5&fields[reviewSubmissions]=state,submittedDate,platform`).catch((e) => ({ data: [], error: e.message }));
-const builds = await get(`/v1/builds?filter[app]=${app.id}&sort=-uploadedDate&limit=6&fields[builds]=version,processingState,uploadedDate,expired&include=preReleaseVersion&fields[preReleaseVersions]=version`);
+const builds = await get(`/v1/builds?filter[app]=${app.id}&sort=-uploadedDate&limit=6&fields[builds]=version,processingState,uploadedDate,expired,preReleaseVersion&include=preReleaseVersion&fields[preReleaseVersions]=version`);
 const pre = Object.fromEntries((builds.included ?? []).map((x) => [x.id, x.attributes.version]));
 
 let md = `## ${app.attributes.name} – App Store durumu\n\n_Sorgu: ${date(new Date().toISOString())}_\n\n### App Store sürümleri\n| Sürüm | Durum | Yayın şekli | Oluşturma |\n|---|---|---|---|\n`;
