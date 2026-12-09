@@ -36,7 +36,7 @@ PROJELER
 
 RAPORLAR
 • Puantaj, bordro ve gider raporlarını PDF ya da Excel olarak alın
-• Tek dokunuşla WhatsApp, e-posta veya Drive ile paylaşın
+• Tek dokunuşla mesaj veya e-postayla paylaşın
 
 EKİPLE BİRLİKTE
 • Firmanızı kurun, size özel 6 haneli firma koduyla şeflerinizi davet edin
