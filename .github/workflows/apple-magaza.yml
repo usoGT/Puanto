@@ -1,0 +1,30 @@
+# App Store sürümünü günceller: "aciklama" mağaza açıklamasını docs/APP-STORE.md'den yazar;
+# "gonder" en son işlenmiş derlemeyi seçip incelemeye gönderir. Actions → "Apple mağaza" → Run workflow.
+name: Apple mağaza
+
+on:
+  workflow_dispatch:
+    inputs:
+      islem:
+        description: Yapılacak iş
+        type: choice
+        options: [aciklama, gonder]
+        default: aciklama
+
+permissions:
+  contents: read
+
+jobs:
+  magaza:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: App Store Connect
+        run: node scripts/apple-magaza.mjs "${{ inputs.islem }}"
+        env:
+          APPSTORE_API_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          APPSTORE_API_ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+          APPSTORE_API_PRIVATE_KEY: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}

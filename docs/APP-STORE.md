@@ -12,7 +12,7 @@ Puantajı kâğıttan kurtarın: personelin günlük devamı, mesaisi, bordrosu 
 ## Açıklama
 (Apple 09.12.2026'da Android geçtiği için reddetti – Guideline 2.3.10. Açıklamada başka platform adı geçmesin: Android, Google Play, Windows yazma.)
 
-Puanto; inşaat, şantiye, atölye ve sahada çalışan ekipleri olan işletmeler için personel puantajı, mesai, bordro ve gider takibini kolaylaştırır. Kâğıt çizelgeler, Excel dosyaları ve WhatsApp mesajları arasında kaybolmaya son.
+Puanto; inşaat, şantiye, atölye ve sahada çalışan ekipleri olan işletmeler için personel puantajı, mesai, bordro ve gider takibini kolaylaştırır. Kâğıt çizelgeler, Excel dosyaları ve mesajlar arasında kaybolmaya son.
 
 PUANTAJ
 • Her çalışan için günlük devam: tam gün, yarım gün, izinli, raporlu, devamsız, resmi tatil
