@@ -9,7 +9,7 @@ const BUNDLE_ID = 'app.puanto';
 const islem = process.argv[2];
 const { APPSTORE_API_KEY_ID: kid, APPSTORE_API_ISSUER_ID: iss, APPSTORE_API_PRIVATE_KEY: pem, GITHUB_STEP_SUMMARY } = process.env;
 if (!kid || !iss || !pem) throw new Error('APPSTORE_API_* Secrets eksik.');
-if (!['aciklama', 'gonder'].includes(islem)) throw new Error('İşlem: aciklama | gonder');
+if (!['aciklama', 'gonder', 'tani'].includes(islem)) throw new Error('İşlem: aciklama | gonder | tani');
 
 const b64url = (b) => Buffer.from(b).toString('base64url');
 const now = Math.floor(Date.now() / 1000);
@@ -83,6 +83,23 @@ if (islem === 'gonder') {
   }
   await api('PATCH', `/v1/reviewSubmissions/${sub.id}`, { type: 'reviewSubmissions', id: sub.id, attributes: { submitted: true } });
   log('İNCELEMEYE GÖNDERİLDİ ✅');
+}
+
+if (islem === 'tani') {
+  const show = (t, x) => console.log(`\n### ${t}\n${JSON.stringify(x, null, 1).slice(0, 4000)}`);
+  show('sürüm', version.attributes);
+  const b = await api('GET', `/v1/appStoreVersions/${version.id}/build`).catch((e) => e.message);
+  show('derleme', b.data?.attributes ?? b);
+  if (b.data) show('derleme beta ayrıntı', await api('GET', `/v1/builds/${b.data.id}/buildBetaDetail`).then((x) => x.data.attributes).catch((e) => e.message));
+  const subs = (await api('GET', `/v1/reviewSubmissions?filter[app]=${app.id}&limit=10`)).data;
+  for (const sb of subs) {
+    show(`gönderim ${sb.id}`, sb.attributes);
+    show('öğeler', (await api('GET', `/v1/reviewSubmissions/${sb.id}/items`)).data.map((i) => ({ id: i.id, ...i.attributes, v: i.relationships?.appStoreVersion?.data })));
+  }
+  show('yaş derecesi', await api('GET', `/v1/appStoreVersions/${version.id}/ageRatingDeclaration`).then((x) => x.data.attributes).catch((e) => e.message));
+  show('inceleme bilgisi', await api('GET', `/v1/appStoreVersions/${version.id}/appStoreReviewDetail`).then((x) => Object.keys(x.data.attributes).filter((k) => x.data.attributes[k] == null)).catch((e) => e.message));
+  show('yerelleştirmeler', (await api('GET', `/v1/appStoreVersions/${version.id}/appStoreVersionLocalizations`)).data.map((l) => ({ locale: l.attributes.locale, empty: Object.keys(l.attributes).filter((k) => !l.attributes[k]) })));
+  show('uygulama bilgisi', (await api('GET', `/v1/apps/${app.id}/appInfos`)).data.map((i) => i.attributes));
 }
 
 if (GITHUB_STEP_SUMMARY) appendFileSync(GITHUB_STEP_SUMMARY, `## Apple mağaza: ${islem}\n\n${out.map((s) => `- ${s}`).join('\n')}\n`);

@@ -8,7 +8,7 @@ on:
       islem:
         description: Yapılacak iş
         type: choice
-        options: [aciklama, gonder]
+        options: [aciklama, gonder, tani]
         default: aciklama
 
 permissions:
