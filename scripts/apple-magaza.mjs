@@ -65,23 +65,41 @@ if (islem === 'gonder') {
   });
   log(`Sürüm numarası ${pkgVersion}, derleme ${build.attributes.version} seçildi.`);
 
-  // Açık (gönderilmemiş ya da çözülmemiş sorunlu) gönderim varsa onu kullan, yoksa yenisini aç
+  // Gönderim: açık (READY_FOR_REVIEW) olan varsa o; reddedilmiş (UNRESOLVED_ISSUES) gönderimdeki eski öğe temizlenip
+  // sürüm yeniden eklenir; olmazsa eski gönderim iptal edilip yenisi açılır.
   const subs = (await api('GET', `/v1/reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&limit=10`)).data;
-  let sub = subs.find((s) => ['READY_FOR_REVIEW', 'UNRESOLVED_ISSUES'].includes(s.attributes.state));
-  if (!sub) {
-    sub = (await api('POST', '/v1/reviewSubmissions', { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: { data: { type: 'apps', id: app.id } } } })).data;
-    log('Yeni inceleme gönderimi açıldı.');
-  } else log(`Mevcut gönderim kullanılıyor (${sub.attributes.state}).`);
-  const items = (await api('GET', `/v1/reviewSubmissions/${sub.id}/items?include=appStoreVersion`)).data;
-  const has = items.some((i) => i.relationships?.appStoreVersion?.data?.id === version.id);
-  if (!has) {
-    await api('POST', '/v1/reviewSubmissionItems', {
-      type: 'reviewSubmissionItems',
-      relationships: { reviewSubmission: { data: { type: 'reviewSubmissions', id: sub.id } }, appStoreVersion: { data: { type: 'appStoreVersions', id: version.id } } },
-    });
-    log('Sürüm gönderime eklendi.');
+  const newSub = async () => (await api('POST', '/v1/reviewSubmissions', { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: { data: { type: 'apps', id: app.id } } } })).data;
+  const addItem = (sid) => api('POST', '/v1/reviewSubmissionItems', {
+    type: 'reviewSubmissionItems',
+    relationships: { reviewSubmission: { data: { type: 'reviewSubmissions', id: sid } }, appStoreVersion: { data: { type: 'appStoreVersions', id: version.id } } },
+  });
+  const submit = (sid) => api('PATCH', `/v1/reviewSubmissions/${sid}`, { type: 'reviewSubmissions', id: sid, attributes: { submitted: true } });
+  const prepare = async (sid) => {
+    const items = (await api('GET', `/v1/reviewSubmissions/${sid}/items?include=appStoreVersion`)).data;
+    for (const i of items) {
+      if (i.attributes.state === 'REJECTED' || i.attributes.state === 'REMOVED') {
+        await api('DELETE', `/v1/reviewSubmissionItems/${i.id}`).then(() => log(`Eski öğe silindi (${i.attributes.state}).`)).catch((e) => log(`Eski öğe silinemedi: ${e.message.split('\n')[0]}`));
+      }
+    }
+    const left = (await api('GET', `/v1/reviewSubmissions/${sid}/items?include=appStoreVersion`)).data;
+    if (!left.some((i) => i.relationships?.appStoreVersion?.data?.id === version.id && i.attributes.state !== 'REJECTED')) {
+      await addItem(sid).then(() => log('Sürüm gönderime eklendi.')).catch((e) => log(`Sürüm eklenemedi: ${e.message.split('\n')[0]}`));
+    }
+  };
+  let sub = subs.find((s) => s.attributes.state === 'READY_FOR_REVIEW') ?? subs.find((s) => s.attributes.state === 'UNRESOLVED_ISSUES');
+  if (!sub) { sub = await newSub(); log('Yeni inceleme gönderimi açıldı.'); } else log(`Mevcut gönderim kullanılıyor (${sub.attributes.state}).`);
+  await prepare(sub.id);
+  try {
+    await submit(sub.id);
+  } catch (e) {
+    if (sub.attributes.state !== 'UNRESOLVED_ISSUES') throw e;
+    log(`Eski gönderimle olmadı (${e.message.split('\n')[0]}); iptal edilip yenisi açılıyor.`);
+    await api('PATCH', `/v1/reviewSubmissions/${sub.id}`, { type: 'reviewSubmissions', id: sub.id, attributes: { canceled: true } });
+    sub = await newSub();
+    await addItem(sub.id);
+    log('Yeni gönderim açıldı, sürüm eklendi.');
+    await submit(sub.id);
   }
-  await api('PATCH', `/v1/reviewSubmissions/${sub.id}`, { type: 'reviewSubmissions', id: sub.id, attributes: { submitted: true } });
   log('İNCELEMEYE GÖNDERİLDİ ✅');
 }
 
