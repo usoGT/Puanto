@@ -83,7 +83,7 @@ if (islem === 'gonder') {
     }
     const left = (await api('GET', `/v1/reviewSubmissions/${sid}/items?include=appStoreVersion`)).data;
     if (!left.some((i) => i.relationships?.appStoreVersion?.data?.id === version.id && i.attributes.state !== 'REJECTED')) {
-      await addItem(sid).then(() => log('Sürüm gönderime eklendi.')).catch((e) => log(`Sürüm eklenemedi: ${e.message.split('\n')[0]}`));
+      await addItem(sid).then(() => log('Sürüm gönderime eklendi.')).catch((e) => log(`Sürüm eklenemedi: ${e.message}`));
     }
   };
   let sub = subs.find((s) => s.attributes.state === 'READY_FOR_REVIEW') ?? subs.find((s) => s.attributes.state === 'UNRESOLVED_ISSUES');
