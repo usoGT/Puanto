@@ -148,7 +148,8 @@ GitHub Actions iş akışları: `web.yml` (Pages, her push'ta), `desktop.yml` (W
 3. ~~App Review Information~~ ✅ deneme hesabı, iletişim ve İngilizce not girildi (not: `docs/APP-STORE.md`).
 4. ~~Gizlilik formu, derleme seçimi, gönderim~~ ✅ **03.12.2026'da incelemeye gönderildi** (derleme 7, Google/Apple girişli).
    **09.12.2026 REDDEDİLDİ**: Guideline 2.3.10 – açıklamada "Android" geçiyordu. Açıklama düzeltildi (`docs/APP-STORE.md`),
-   yeni derleme 2.1.0 (9) (gelirler, projeler, imza) ile yeniden gönderilecek. Durum: Actions → "Apple durumu".
+   **09.12.2026 20:46 yeniden gönderildi**: sürüm 2.1.0, derleme 9 (gelirler, projeler, imza). Durum: Actions → "Apple durumu".
+   Açıklama ve gönderim API ile yapılır: Actions → "Apple mağaza" (aciklama | gonder | tani), `scripts/apple-magaza.mjs`.
    Eski not → Apple'ın cevabını bekle (48 saate kadar, `usouygulama@gmail.com`'a mail). Ret gelirse sebebe göre düzelt.
    Not: telefonda Google/Apple ile girişten uygulamaya dönüş gönderimden önce denenmedi (web'de ikisi de denendi).
 4b. ~~Google/Apple girişi kurulumu~~ ✅ Supabase'de açık. Google/Apple düğmeli iPhone derlemesi **#7** TestFlight'a yüklendi (03.12.2026); App Store'a gönderirken bu derleme seçilecek.
