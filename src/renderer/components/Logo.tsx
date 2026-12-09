@@ -19,3 +19,13 @@ export function Wordmark({ className = '', dark = true }: { className?: string; 
     </span>
   );
 }
+
+/** İmza: "// built by Üso" (kod yorumu görünümünde) */
+export function BuiltBy({ className = '' }: { className?: string }) {
+  return (
+    <div className={`select-none font-mono text-[12px] tracking-tight ${className}`} data-testid="built-by">
+      <span className="text-slate-400">// built by </span>
+      <span className="font-bold text-white">Üso</span>
+    </div>
+  );
+}

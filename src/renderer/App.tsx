@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Banknote, BarChart3, CalendarDays, ClipboardCheck, Clock, CircleUserRound, FolderKanban, HandCoins, HardHat, Home, LayoutGrid, Menu, Receipt, Settings as SettingsIcon, Users } from 'lucide-react';
 import { AppProvider, useApp } from './lib/context';
-import Logo, { Wordmark } from './components/Logo';
+import Logo, { BuiltBy, Wordmark } from './components/Logo';
 import { useIsMobile } from './lib/useIsMobile';
 import { ACCOUNTS_ENABLED, AuthProvider, useAuth } from './lib/auth';
 import AccountModal from './components/AccountModal';
@@ -138,6 +138,7 @@ function MobileShell({ page, setPage }: { page: PageId; setPage: (p: PageId) => 
                 );
               })}
             </div>
+            <BuiltBy className="mt-3 text-center" />
           </div>
         </div>
       )}
@@ -217,6 +218,7 @@ function DesktopShell({ page, setPage }: { page: PageId; setPage: (p: PageId) =>
         <div className={`border-t border-white/10 py-3 ${open ? 'px-3' : 'px-2'}`}>
           <AccountButton wide={open} />
           {open && !ACCOUNTS_ENABLED && <div className="px-2 text-xs text-white/50">Veriler bu bilgisayarda saklanır.</div>}
+          {open && <BuiltBy className="mt-2 px-2" />}
         </div>
       </aside>
       <main className="min-w-0 flex-1 overflow-y-auto p-6">
