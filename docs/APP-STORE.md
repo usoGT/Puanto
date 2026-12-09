@@ -10,6 +10,8 @@ Personel, mesai, gider takibi
 Puantajı kâğıttan kurtarın: personelin günlük devamı, mesaisi, bordrosu ve giderleri tek uygulamada. Şefleriniz sahadan girer, siz anında görürsünüz.
 
 ## Açıklama
+(Apple 09.12.2026'da Android geçtiği için reddetti – Guideline 2.3.10. Açıklamada başka platform adı geçmesin: Android, Google Play, Windows yazma.)
+
 Puanto; inşaat, şantiye, atölye ve sahada çalışan ekipleri olan işletmeler için personel puantajı, mesai, bordro ve gider takibini kolaylaştırır. Kâğıt çizelgeler, Excel dosyaları ve WhatsApp mesajları arasında kaybolmaya son.
 
 PUANTAJ
@@ -22,10 +24,15 @@ MESAİ VE BORDRO
 • Ay sonu bordrosu: çalışılan gün, mesai ve ödemeler bir arada
 • Maaş ödemelerini kaydedin, ödenecek tutarları görün
 
-GİDERLER VE ŞANTİYELER
+GİDERLER, GELİRLER VE ŞANTİYELER
 • Yemek, yol, malzeme gibi giderleri kategoriye ve şantiyeye göre kaydedin
+• Gelirleri nereden geldiği, ödeme şekli ve açıklamasıyla kaydedin, toplamı görün
 • Ana sayfada toplam maliyeti şantiye şantiye görün
 • Günlük rapor ve takvim görünümü
+
+PROJELER
+• Şantiyenin mimari, statik, elektrik projelerini dosyalarıyla (PDF, çizim, fotoğraf) saklayın
+• Her projenin durumunu ve ilerleme yüzdesini takip edin
 
 RAPORLAR
 • Puantaj, bordro ve gider raporlarını PDF ya da Excel olarak alın
@@ -37,7 +44,7 @@ EKİPLE BİRLİKTE
 • Her firmanın verisi ayrıdır; başka firma sizin kayıtlarınızı göremez
 
 HER YERDE
-• iPhone, Android, Windows ve tarayıcıdan aynı hesapla çalışın
+• iPhone'dan ve bilgisayarınızın tarayıcısından aynı hesapla çalışın
 • İnternet yokken son kopyanızı görüntüleyebilirsiniz
 
 GÜVENLİ VE KVKK'YA UYGUN

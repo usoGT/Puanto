@@ -147,7 +147,9 @@ GitHub Actions iş akışları: `web.yml` (Pages, her push'ta), `desktop.yml` (W
    (workspace 4), örnek veri aktarıldı ve Supabase'de dosyayla birebir doğrulandı (8 çalışan, 228 puantaj, 8 mesai, 6 gider). Şifre kullanıcıda.
 3. ~~App Review Information~~ ✅ deneme hesabı, iletişim ve İngilizce not girildi (not: `docs/APP-STORE.md`).
 4. ~~Gizlilik formu, derleme seçimi, gönderim~~ ✅ **03.12.2026'da incelemeye gönderildi** (derleme 7, Google/Apple girişli).
-   **SIRADAKİ →** Apple'ın cevabını bekle (48 saate kadar, `usouygulama@gmail.com`'a mail). Ret gelirse sebebe göre düzelt.
+   **09.12.2026 REDDEDİLDİ**: Guideline 2.3.10 – açıklamada "Android" geçiyordu. Açıklama düzeltildi (`docs/APP-STORE.md`),
+   yeni derleme 2.1.0 (9) (gelirler, projeler, imza) ile yeniden gönderilecek. Durum: Actions → "Apple durumu".
+   Eski not → Apple'ın cevabını bekle (48 saate kadar, `usouygulama@gmail.com`'a mail). Ret gelirse sebebe göre düzelt.
    Not: telefonda Google/Apple ile girişten uygulamaya dönüş gönderimden önce denenmedi (web'de ikisi de denendi).
 4b. ~~Google/Apple girişi kurulumu~~ ✅ Supabase'de açık. Google/Apple düğmeli iPhone derlemesi **#7** TestFlight'a yüklendi (03.12.2026); App Store'a gönderirken bu derleme seçilecek.
 5. ~~**Gmail SMTP**~~ ✅ Tamam (03.12.2026): `smtp.gmail.com:465`, gönderen `usouygulama@gmail.com` / Puanto (Gmail uygulama şifresi kullanıcıda),
