@@ -150,6 +150,7 @@ GitHub Actions iş akışları: `web.yml` (Pages, her push'ta), `desktop.yml` (W
    **09.12.2026 REDDEDİLDİ**: Guideline 2.3.10 – açıklamada "Android" geçiyordu. Açıklama düzeltildi (`docs/APP-STORE.md`),
    **09.12.2026 20:46 yeniden gönderildi**: sürüm 2.1.0, derleme 9 (gelirler, projeler, imza). Durum: Actions → "Apple durumu".
    Açıklama ve gönderim API ile yapılır: Actions → "Apple mağaza" (aciklama | gonder | tani), `scripts/apple-magaza.mjs`.
+   Gizlilik formuna (App Privacy) proje dosyaları için "Photos or Videos" + "Other User Content" eklendi (App Functionality, kullanıcıya bağlı, takip yok) – 09.12.2026.
    Eski not → Apple'ın cevabını bekle (48 saate kadar, `usouygulama@gmail.com`'a mail). Ret gelirse sebebe göre düzelt.
    Not: telefonda Google/Apple ile girişten uygulamaya dönüş gönderimden önce denenmedi (web'de ikisi de denendi).
 4b. ~~Google/Apple girişi kurulumu~~ ✅ Supabase'de açık. Google/Apple düğmeli iPhone derlemesi **#7** TestFlight'a yüklendi (03.12.2026); App Store'a gönderirken bu derleme seçilecek.
