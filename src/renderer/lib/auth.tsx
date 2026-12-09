@@ -15,7 +15,7 @@ export const ACCOUNTS_ENABLED = import.meta.env.MODE === 'web' || SERVER_CONFIGU
 export const SITE_URL = (import.meta.env.VITE_SITE_URL as string | undefined)?.trim() || 'https://usogt.github.io/Puanto/';
 /** KVKK aydınlatma metni (herkese açık sayfa) ve sürümü: metin değişirse sürüm güncellenir */
 export const PRIVACY_URL = `${SITE_URL}gizlilik.html`;
-export const KVKK_VERSION = '2026-11-16';
+export const KVKK_VERSION = '2026-12-09';
 /** Telefon uygulaması (Capacitor) içinde mi */
 export const isIos = () => (window as { Capacitor?: { getPlatform?: () => string } }).Capacitor?.getPlatform?.() === 'ios';
 export const isNativeApp = () => !!(window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.();
