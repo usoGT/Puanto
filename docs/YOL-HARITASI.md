@@ -60,8 +60,9 @@
 - [x] Projeler sayfası: şantiyeye bağlı, tür (Ayarlar'daki listeden), durum (Başlamadı/Devam ediyor/Tamamlandı) + ilerleme %, birden çok dosya
 - [x] Dosyalar Supabase Storage'da (`projeler` kovası, özel, dosya başına 50 MB, ücretsiz planda toplam 1 GB); Ayarlar'da depo kullanımı
 - [x] Sunucu: `supabase/gelir-proje.sql` (Supabase'e uygulandı)
-- [x] iPhone 2.1.0 (8) TestFlight'a yüklendi
-- [ ] Masaüstü 2.1.0 yayınla; App Store'a 2.1.0 gönder (#7 onaylanınca)
+- [x] iPhone 2.1.0 (9) TestFlight'ta; masaüstü v2.1.0 yayında
+- [x] App Store: 2.3.10 reddi düzeltildi, 2.1.0 (9) yeniden incelemeye gönderildi (09.12.2026)
+- [ ] Apple onayı bekleniyor
 
 ## Sırada ne olabilir
 - Gerçek kullanımdan gelen geri bildirimler

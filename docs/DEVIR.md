@@ -146,21 +146,27 @@ GitHub Actions iş akışları: `web.yml` (Pages, her push'ta), `desktop.yml` (W
 2. ~~**Apple inceleme için deneme hesabı**~~ ✅ Tamam (03.12.2026): `usouygulama+apple@gmail.com`, firma "Yılmaz Yapı İnşaat"
    (workspace 4), örnek veri aktarıldı ve Supabase'de dosyayla birebir doğrulandı (8 çalışan, 228 puantaj, 8 mesai, 6 gider). Şifre kullanıcıda.
 3. ~~App Review Information~~ ✅ deneme hesabı, iletişim ve İngilizce not girildi (not: `docs/APP-STORE.md`).
-4. ~~Gizlilik formu, derleme seçimi, gönderim~~ ✅ **03.12.2026'da incelemeye gönderildi** (derleme 7, Google/Apple girişli).
-   **09.12.2026 REDDEDİLDİ**: Guideline 2.3.10 – açıklamada "Android" geçiyordu. Açıklama düzeltildi (`docs/APP-STORE.md`),
-   **09.12.2026 20:46 yeniden gönderildi**: sürüm 2.1.0, derleme 9 (gelirler, projeler, imza). Durum: Actions → "Apple durumu".
-   Açıklama ve gönderim API ile yapılır: Actions → "Apple mağaza" (aciklama | gonder | tani), `scripts/apple-magaza.mjs`.
-   Gizlilik formuna (App Privacy) proje dosyaları için "Photos or Videos" + "Other User Content" eklendi (App Functionality, kullanıcıya bağlı, takip yok) – 09.12.2026.
-   Eski not → Apple'ın cevabını bekle (48 saate kadar, `usouygulama@gmail.com`'a mail). Ret gelirse sebebe göre düzelt.
-   Not: telefonda Google/Apple ile girişten uygulamaya dönüş gönderimden önce denenmedi (web'de ikisi de denendi).
+4. **App Store incelemesi – SIRADAKİ: Apple'ın cevabını bekle.**
+   - 03.12.2026 ilk gönderim (1.0 / derleme 7) → **09.12.2026 reddedildi**: Guideline 2.3.10, açıklamada "Android" geçiyordu.
+   - Düzeltildi: açıklamada başka platform/uygulama adı yok (`docs/APP-STORE.md`; Android, Windows, Google Play, WhatsApp, Drive yazma).
+   - **09.12.2026 20:46 yeniden gönderildi**: sürüm **2.1.0, derleme 9** (gelirler, projeler, "// built by Üso" imzası). Onaydan sonra otomatik yayın.
+   - Gizlilik formu (App Privacy): "Photos or Videos" + "Other User Content" eklendi (App Functionality, kullanıcıya bağlı, takip yok), Publish edildi.
+   - Gizlilik metni (`gizlilik.html`, sürüm 2026-12-09 = `KVKK_VERSION`): gelirler, proje dosyaları, kamera/galeri izni eklendi.
+   - Durum: Actions → **"Apple durumu"** (Summary'de Türkçe tablo). Açıklama yazma / derleme seçip gönderme / tanı: Actions → **"Apple mağaza"**
+     (`aciklama` | `gonder` | `tani`, `scripts/apple-magaza.mjs`). Bu oturum bulutta: kullanıcının Chrome'una erişilemiyor; App Privacy formu API'de yok, onu kullanıcı yapar.
+   - Ret gelirse: kullanıcıdan App Review mesajının ekran görüntüsünü iste, düzelt, `gonder` ile yeniden gönder (eski reddedilen gönderim iptal edilip yenisi açılır).
+   - Not: telefonda Google/Apple ile girişten uygulamaya dönüş gerçek cihazda henüz denenmedi.
 4b. ~~Google/Apple girişi kurulumu~~ ✅ Supabase'de açık. Google/Apple düğmeli iPhone derlemesi **#7** TestFlight'a yüklendi (03.12.2026); App Store'a gönderirken bu derleme seçilecek.
 5. ~~**Gmail SMTP**~~ ✅ Tamam (03.12.2026): `smtp.gmail.com:465`, gönderen `usouygulama@gmail.com` / Puanto (Gmail uygulama şifresi kullanıcıda),
    Türkçe şablonlar yerleştirildi, saatlik mail sınırı 30. Şifre yenileme maili denendi, geldi.
 6. **Gerçek kullanıcı denemesi**: kayıt → firma oluştur → şef firma koduyla katılır.
 7. **Avukat kontrolü**: kayıt formundaki açık rıza metni ve `src/renderer/public/gizlilik.html`.
 8. Android Play Store: **şimdilik gerekmiyor** (kullanıcı kararı, 03.12.2026). İleride istenirse: Play Console hesabı + imza anahtarı + 4 Secret (`docs/TELEFON.md`).
-9. **Gelirler/Projeler yayını**: masaüstü 2.1.0'ı Actions'tan "yayinla" ile yayınla. iPhone 2.1.0 (8) TestFlight'a yüklendi (07.12.2026); Apple #7'yi onaylarsa bunu güncelleme olarak gönder.
-   Telefonda dosya yükleme/açma gerçek cihazda denenmedi.
+9. ~~Gelirler/Projeler yayını~~ ✅ Masaüstü **v2.1.0** GitHub Releases'ta yayında. iPhone 2.1.0 (9) TestFlight'ta ve incelemede.
+   Dosya yükleme gerçekte denendi: kullanıcı 5 DWG dosyası yükledi (Türkçe adlar), Supabase'de kayıtlarla eşleşiyor.
+10. **GitHub "Contributors 2" (claude görünüyor)**: depoda Claude'un izi yok (59 commit, hepsi usoGT; contributors ve stats API'si yalnız usoGT).
+   Kenar çubuğu eski önbellek. Düzelmezse kullanıcı support.github.com'a "refresh contributors cache" diye yazacak. Depoyu silme/yeniden adlandırma:
+   Pages adresi (gizlilik linki, Apple), güncelleme (Releases) buna bağlı.
 
 ## 9. Bilinen notlar
 
