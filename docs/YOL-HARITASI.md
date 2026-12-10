@@ -64,6 +64,15 @@
 - [x] App Store: 2.3.10 reddi düzeltildi, 2.1.0 (9) yeniden incelemeye gönderildi (09.12.2026)
 - [ ] Apple onayı bekleniyor
 
+## Faz 10 – Çalışan girişi (10.12.2026)
+- [x] Çalışan kodu / davet linki (sahip ve şefler gönderir), kodu yenileme (sahip)
+- [x] Çalışan başvurusu (ad, soyad) ve sahibin personel listesinden eşleştirmesi; eşleşene kadar hiçbir şey görünmez
+- [x] Çalışan ekranı: kendi puantaj takvimi, mesaileri, maaş özeti (bordro kesildiyse kesin tutar + ödendi/ödenmedi)
+- [x] Sunucu: `supabase/calisan.sql` (Supabase'e uygulandı)
+- [ ] Gerçek kullanıcıyla deneme
+- [ ] Telefon/masaüstü yeni sürüm (Apple 2.1.0 onayından sonra)
+- [ ] İleride: şeflerin de eşleştirebilmesi (şimdilik yalnızca sahip)
+
 ## Sırada ne olabilir
 - Gerçek kullanımdan gelen geri bildirimler
 - Çalışan/kayıt arama, toplu Excel içe aktarma

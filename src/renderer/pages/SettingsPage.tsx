@@ -5,6 +5,7 @@ import type { Category } from '../../shared/types';
 import { api, errorMessage } from '../lib/api';
 import { useApp } from '../lib/context';
 import { useSession } from '../lib/session';
+import StaffSection from '../components/StaffSection';
 import WorkspaceSection from '../components/WorkspaceSection';
 import PageHeader from '../components/PageHeader';
 import Modal from '../components/Modal';
@@ -118,6 +119,7 @@ export default function SettingsPage() {
     <div className="max-w-3xl">
       <PageHeader title="Ayarlar" />
       {me && me.workspaceId != null && <WorkspaceSection />}
+      {me && me.workspaceId != null && me.staff !== undefined && <StaffSection />}
 
       <section className="card mb-4 px-5 py-4">
         <h2 className="mb-3 font-semibold">Genel</h2>

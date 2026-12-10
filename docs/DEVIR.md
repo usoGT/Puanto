@@ -51,7 +51,7 @@ personel, **puantaj** (günlük devam), **mesai**, **bordro** ve **gider** takib
 - `src/renderer` – React + Tailwind arayüz; telefonda (<768px) alt menü ve kart listeler.
 - `src/web` – tarayıcı/telefon sürümü (`webApi.ts`, `engine.ts`, `sync.ts`: Supabase eşitleme).
 - `supabase/*.sql` – sunucu şeması, RLS ve eşitleme işlevleri. Çalışma sırası:
-  `schema → sync → uyelik → paylasim → artimli → isletme → kvkk → ekip → hesap → ayrilis → sosyal`.
+  `schema → sync → uyelik → paylasim → artimli → isletme → kvkk → ekip → hesap → ayrilis → sosyal → gelir-proje → calisan`.
   **Hepsi Supabase'de çalıştırıldı ve doğrulandı.** Sunucu SQL'i `tests/pg.ts` + `tests/server-sql.test.ts` ile PGlite'ta test edilir.
 - Telefon: Capacitor (`android/`, `ios/`, webDir `dist-web`), telefona özel kod `src/web/native.ts`.
 - Ayrıntı: `CLAUDE.md`, `docs/TELEFON.md`.
@@ -129,6 +129,16 @@ GitHub Actions iş akışları: `web.yml` (Pages, her push'ta), `desktop.yml` (W
   Yükleme/açma yalnızca hesapla (çevrimiçi); hesapsız masaüstünde düğme kapalı. Sahip hesabını silince önce depodaki dosyalar silinir (`removeAllProjectFiles`).
 - Sunucu: `supabase/gelir-proje.sql` (Supabase'e MCP ile uygulandı ve doğrulandı). Eski uygulamalar bilmedikleri tabloları yok sayar.
 
+### Çalışan girişi (10.12.2026, web'de yayında; telefon için yeni derleme gerekir)
+- Çalışan kendi hesabıyla **yalnızca kendi puantajını, mesaisini ve maaşını** görür (`StaffPortal.tsx`); işletme panelini hiç görmez.
+- Her işletmenin ayrı **çalışan kodu** var (8 karakter, `workspaces.staff_code`; 6 karakterli firma kodundan ayrı). Sahip ve şefler
+  Ayarlar → **Çalışan girişi**'nden linki (`…/Puanto/?calisan=KOD`) ya da kodu gönderir (`StaffSection.tsx`, `staffInvite.ts`).
+- Çalışan kayıt olur → ilk ekranda "Çalışanım" → kod + ad + soyad → başvuru (`staff_links`). **Sahip** personel listesinden eşleştirene
+  kadar hiçbir şey göremez (ad soyad aynıysa liste o çalışanı önerir). Bir çalışan kartına tek hesap bağlanır.
+- Güvenlik: çalışanın profilinde `workspace_id` boş → bütün tablo politikaları ona kapalı; veriyi yalnızca `staff_me(period)` verir.
+  `staff_links`'e politika yok (yalnızca işlevler). Şef olarak işletmeye girerse başvurusu düşer (tetik). Bordrodaki resmi/elden ayrımı çalışana gösterilmez.
+- Sunucu: `supabase/calisan.sql` (Supabase'e MCP ile uygulandı ve doğrulandı, 10.12.2026). Testler `tests/server-sql.test.ts` → "çalışan girişi".
+
 ## 7. App Store Connect'te yapılanlar
 
 - Alt başlık "Personel, mesai, gider takibi", kategori İş + Verimlilik.
@@ -162,6 +172,8 @@ GitHub Actions iş akışları: `web.yml` (Pages, her push'ta), `desktop.yml` (W
 6. **Gerçek kullanıcı denemesi**: kayıt → firma oluştur → şef firma koduyla katılır.
 7. **Avukat kontrolü**: kayıt formundaki açık rıza metni ve `src/renderer/public/gizlilik.html`.
 8. Android Play Store: **şimdilik gerekmiyor** (kullanıcı kararı, 03.12.2026). İleride istenirse: Play Console hesabı + imza anahtarı + 4 Secret (`docs/TELEFON.md`).
+8b. **Çalışan girişi telefona**: web'de hazır. iPhone/masaüstü için sürüm artırılıp yeni derleme alınmalı — ama App Store'daki
+   2.1.0 (9) incelemesi bitmeden yeni derleme GÖNDERME (inceleme baştan başlar). Onaydan sonra 2.2.0 olarak gönderilebilir.
 9. ~~Gelirler/Projeler yayını~~ ✅ Masaüstü **v2.1.0** GitHub Releases'ta yayında. iPhone 2.1.0 (9) TestFlight'ta ve incelemede.
    Dosya yükleme gerçekte denendi: kullanıcı 5 DWG dosyası yükledi (Türkçe adlar), Supabase'de kayıtlarla eşleşiyor.
 10. **GitHub "Contributors 2" (claude görünüyor)**: depoda Claude'un izi yok (59 commit, hepsi usoGT; contributors ve stats API'si yalnız usoGT).

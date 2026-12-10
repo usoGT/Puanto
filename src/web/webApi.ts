@@ -11,6 +11,7 @@ import { formatPeriod, todayIso } from '../shared/dates';
 import type { AppSettings, IncomeFilter, ReportPick, SiteFilter, ThemeMode } from '../shared/types';
 import { MAX_FILE_BYTES } from '../shared/catalog';
 import type { CopyMeta, EroMecHost } from '../shared/host';
+import type { StatusDef } from '../shared/attendance';
 import { READ_METHODS } from '../shared/api';
 import { getSupabase, SERVER_CONFIGURED } from '../renderer/lib/auth';
 import { installTracking, serverErrorMessage } from './sync';
@@ -47,6 +48,22 @@ export interface SyncController {
   workspaceAddMember(email: string): Promise<{ pending: boolean }>;
   /** Üyeyi çıkarır / daveti siler (sahip) ya da kullanıcı kendisi ayrılır */
   workspaceRemoveMember(userId: string | null, email?: string): Promise<void>;
+  /** Çalışan kodu (işletmedeki herkes görür, çalışanlara gönderir) */
+  staffCode(): Promise<string>;
+  /** Çalışan kodunu yeniler (yalnızca sahip) */
+  staffResetCode(): Promise<string>;
+  /** Çalışan: kodla başvurur; işletmenin adını döndürür */
+  staffJoin(code: string, firstName: string, lastName: string): Promise<string>;
+  /** Çalışan: başvurusunu geri alır */
+  staffLeave(): Promise<void>;
+  /** Sahip: çalışan başvuruları ve eşleşmeleri */
+  staffRequests(): Promise<StaffRequest[]>;
+  /** Sahip: başvuruyu çalışan kartıyla eşleştirir (null: eşleşmeyi kaldırır) */
+  staffMatch(userId: string, employeeId: number | null): Promise<void>;
+  /** Sahip: başvuruyu siler */
+  staffRemove(userId: string): Promise<void>;
+  /** Çalışan: kendi ekranının verisi (ay: YYYY-MM) */
+  staffMe(period: string): Promise<StaffMe | null>;
   /** Cihazdaki son kopyanın bilgisi (verilen hesaba aitse) */
   copyInfo(accountId: string): Promise<CopyMeta | null>;
   /** İnternet yokken son kopyayı salt okunur açar */
@@ -66,6 +83,20 @@ export interface SyncController {
 }
 
 export interface SiteMember { userId: string; email: string; fullName: string; isOwner: boolean }
+export interface StaffRequest {
+  userId: string; email: string; firstName: string; lastName: string;
+  employeeId: number | null; employeeName: string | null; createdAt: string; matchedAt: string | null;
+}
+export interface StaffMe {
+  workspaceName: string; firstName: string; lastName: string; matched: boolean;
+  period?: string;
+  employee?: { fullName: string; position: string; monthlySalaryKurus: number; overtimeRateKurus: number; startDate: string | null; endDate: string | null; status: 'active' | 'left' };
+  statuses?: StatusDef[];
+  attendance?: { date: string; status: string }[];
+  overtime?: { date: string; startTime: string; endTime: string; workedMinutes: number; totalKurus: number; description: string }[];
+  dailyMinWageKurus?: number;
+  payroll?: { paidHalfDays: number; monthlySalaryKurus: number; normalKurus: number; overtimeMinutes: number; overtimeKurus: number; totalKurus: number; isPaid: boolean } | null;
+}
 export interface WorkspaceMember { userId: string | null; email: string; fullName: string; role: 'owner' | 'member'; pending: boolean }
 
 declare global {
@@ -132,6 +163,23 @@ async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   if (res.error) throw rpcError(res.error);
   return res.data as T;
 }
+
+const staffApi = {
+  staffCode: () => rpc<string>('staff_code', {}),
+  staffResetCode: () => rpc<string>('staff_reset_code', {}),
+  staffJoin: async (code: string, firstName: string, lastName: string) => {
+    const r = await rpc<{ name?: string; error?: string }>('staff_join', { code, first_name: firstName, last_name: lastName });
+    if (r?.error) throw new Error(r.error);
+    return r?.name ?? '';
+  },
+  staffLeave: () => rpc<void>('staff_leave', {}),
+  staffRequests: async (): Promise<StaffRequest[]> =>
+    (await rpc<{ user_id: string; email: string; first_name: string; last_name: string; employee_id: number | null; employee_name: string | null; created_at: string; matched_at: string | null }[]>('staff_requests', {}))
+      .map((r) => ({ userId: r.user_id, email: r.email, firstName: r.first_name, lastName: r.last_name, employeeId: r.employee_id, employeeName: r.employee_name, createdAt: r.created_at, matchedAt: r.matched_at })),
+  staffMatch: (userId: string, employeeId: number | null) => rpc<void>('staff_match', { member: userId, emp: employeeId }),
+  staffRemove: (userId: string) => rpc<void>('staff_remove', { member: userId }),
+  staffMe: (period: string) => rpc<StaffMe | null>('staff_me', { period }),
+};
 
 const workspaceApi = {
   workspaceCreate: async (name: string) => {
@@ -582,11 +630,13 @@ Tekrar aktarılırsa yarıda kalan kısımdaki bazı kayıtlar (gider, mesai) ç
       },
       ...siteApi,
       ...workspaceApi,
+      ...staffApi,
     }
     : {
       online: false, me: null, readOnly: false, lastRefreshChanged: false, onRemoteChange: async () => () => undefined, connect: offline, refresh: offline, disconnect: () => Promise.resolve(),
       siteMembers: offline, siteShare: offline, siteUnshare: offline, copyInfo: async () => null, openCopy: offline,
       legacyAvailable: async () => false, importLegacy: offline, removeAllProjectFiles: async () => undefined,
       workspaceCreate: offline, workspaceJoin: offline, workspaceCode: offline, workspaceResetCode: offline, workspaceMembers: offline, workspaceAddMember: offline, workspaceRemoveMember: offline,
+      staffCode: offline, staffResetCode: offline, staffJoin: offline, staffLeave: offline, staffRequests: offline, staffMatch: offline, staffRemove: offline, staffMe: offline,
     };
 }

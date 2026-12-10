@@ -167,11 +167,11 @@ describe('artımlı indirme', () => {
 });
 
 describe('kurulum', () => {
-  it("isletme.sql'den gelir-proje.sql'e kadar (sırayla) tekrar çalıştırılabilir; veriler korunur", async () => {
+  it("isletme.sql'den calisan.sql'e kadar (sırayla) tekrar çalıştırılabilir; veriler korunur", async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
     const a = await owner('tekrar@x.com', 'Tekrar Ltd.');
-    for (const f of ['isletme.sql', 'kvkk.sql', 'ekip.sql', 'hesap.sql', 'ayrilis.sql', 'sosyal.sql', 'gelir-proje.sql']) await pg.db.exec(fs.readFileSync(path.join(__dirname, '..', 'supabase', f), 'utf8'));
+    for (const f of ['isletme.sql', 'kvkk.sql', 'ekip.sql', 'hesap.sql', 'ayrilis.sql', 'sosyal.sql', 'gelir-proje.sql', 'calisan.sql']) await pg.db.exec(fs.readFileSync(path.join(__dirname, '..', 'supabase', f), 'utf8'));
     expect((await pg.as<{ name: string }>(a, 'select name from companies')).map((c) => c.name)).toEqual(['Tekrar Ltd.']);
   });
 });
@@ -339,5 +339,112 @@ describe('gelirler ve projeler (gelir-proje.sql)', () => {
     // Sahip hesabını silince işletmenin gelir ve projeleri de gider
     await pg.rpc(b, 'account_delete', { confirm_email: 'gp-b@x.com' });
     expect((await pg.db.query(`select 1 from incomes where id = 7812`)).rows).toEqual([]);
+  });
+});
+
+describe('çalışan girişi (calisan.sql)', () => {
+  type StaffMe = { matched: boolean; workspaceName: string; employee?: { fullName: string }; attendance?: { date: string; status: string }[];
+    overtime?: unknown[]; statuses?: unknown[]; payroll?: unknown; dailyMinWageKurus?: number } | null;
+
+  it('çalışan kodla başvurur; eşleşene kadar hiçbir şey görmez; eşleşince yalnızca kendi puantajını görür', async () => {
+    const o = await owner('cg-sahip@x.com', 'Çalışan İnşaat');
+    const sef = await member('cg-sef@x.com', o);
+    const other = await owner('cg-baska@x.com', 'Başka Ltd.');
+    await pg.as(o, `insert into employees (id, employee_no, full_name, position, monthly_salary_kurus) values (8801, 'P8801', 'Ali Yılmaz', 'Usta', 3000000), (8802, 'P8802', 'Veli Kaya', 'Kalfa', 2400000)`);
+    await pg.as(o, `insert into attendance (employee_id, date, status) values (8801, '2026-11-03', 'X'), (8801, '2026-11-04', 'Y'), (8801, '2026-10-30', 'X'), (8802, '2026-11-03', 'X')`);
+    await pg.as(o, `insert into overtime_records (employee_id, date, start_time, end_time, worked_minutes, hourly_rate_kurus, total_kurus) values (8801, '2026-11-03', '18:00', '20:00', 120, 25000, 50000)`);
+    await pg.as(other, `insert into employees (id, employee_no, full_name, position) values (8803, 'P8803', 'Yabancı', 'Usta')`);
+
+    // Kodu şef de görür; 8 karakterdir ve firma kodundan farklıdır; yenilemek sahibe özel
+    const code = await pg.rpc<string>(sef, 'staff_code');
+    expect(code).toMatch(/^[A-HJ-NP-Z2-9]{8}$/);
+    expect(await pg.rpc<string>(o, 'staff_code')).toBe(code);
+    await expect(pg.rpc(sef, 'staff_reset_code')).rejects.toThrow(/yalnızca işletme sahibi/);
+    await expect(pg.as(sef, 'select * from staff_requests()')).rejects.toThrow(/yalnızca işletme sahibi/);
+
+    const ali = await pg.addUser('cg-ali@x.com');
+    expect(await pg.rpc(ali, 'staff_join', { code: 'YANLISKD', first_name: 'Ali', last_name: 'Yılmaz' })).toMatchObject({ error: expect.stringMatching(/bulunamadı/) });
+    await expect(pg.rpc(ali, 'staff_join', { code, first_name: ' ', last_name: 'Yılmaz' })).rejects.toThrow(/Adınızı/);
+    // Firma kodu çalışan kodu yerine geçmez (ve tersi)
+    const joinCode = await pg.rpc<string>(o, 'workspace_code');
+    expect(await pg.rpc(ali, 'staff_join', { code: joinCode, first_name: 'Ali', last_name: 'Yılmaz' })).toMatchObject({ error: expect.any(String) });
+    expect(await pg.rpc(ali, 'workspace_join', { code })).toMatchObject({ error: expect.any(String) });
+    expect(await pg.rpc(ali, 'staff_join', { code: code.toLowerCase(), first_name: ' Ali ', last_name: 'Yılmaz' })).toEqual({ name: 'Çalışan İnşaat' });
+
+    // Eşleşmeden: me_json'da başvuru var, işletme yok; hiçbir tablo görünmez
+    const me = await pg.rpc<{ workspaceId: number | null; staff: { matched: boolean; firstName: string; workspaceName: string } }>(ali, 'me_json');
+    expect(me.workspaceId).toBeNull();
+    expect(me.staff).toEqual({ workspaceName: 'Çalışan İnşaat', firstName: 'Ali', lastName: 'Yılmaz', matched: false });
+    expect(await pg.rpc<StaffMe>(ali, 'staff_me', { period: '2026-11' })).toEqual({ workspaceName: 'Çalışan İnşaat', firstName: 'Ali', lastName: 'Yılmaz', matched: false });
+    for (const t of ['employees', 'attendance', 'payrolls', 'expenses', 'staff_links', 'overtime_records']) expect(await pg.as(ali, `select * from ${t}`)).toEqual([]);
+    expect((await pg.rpc<{ data: { employees: unknown[] } }>(ali, 'pull_all')).data.employees).toEqual([]);
+    await expect(pg.rpc(ali, 'staff_code')).rejects.toThrow();
+    await expect(pg.rpc(ali, 'staff_match', { member: ali, emp: 8801 })).rejects.toThrow(/yalnızca işletme sahibi/);
+
+    // Sahip başvuruları görür; başka işletmenin çalışanıyla eşleştiremez
+    const reqs = await pg.as<{ user_id: string; email: string; first_name: string; employee_id: number | null }>(o, 'select * from staff_requests()');
+    expect(reqs).toEqual([expect.objectContaining({ user_id: ali, email: 'cg-ali@x.com', first_name: 'Ali', employee_id: null })]);
+    expect(await pg.as(other, 'select * from staff_requests()')).toEqual([]);
+    await expect(pg.rpc(other, 'staff_match', { member: ali, emp: 8803 })).rejects.toThrow(/bulunamadı/);
+    await expect(pg.rpc(o, 'staff_match', { member: ali, emp: 8803 })).rejects.toThrow(/işletmenizde yok/);
+    await pg.rpc(o, 'staff_match', { member: ali, emp: 8801 });
+
+    // Eşleşince yalnızca kendi kartı ve o ayın kayıtları gelir
+    const data = await pg.rpc<StaffMe>(ali, 'staff_me', { period: '2026-11' });
+    expect(data).toMatchObject({ matched: true, employee: { fullName: 'Ali Yılmaz', monthlySalaryKurus: 3000000 }, payroll: null, dailyMinWageKurus: 0 });
+    expect(data!.attendance).toEqual([{ date: '2026-11-03', status: 'X' }, { date: '2026-11-04', status: 'Y' }]);
+    expect(data!.overtime).toEqual([expect.objectContaining({ date: '2026-11-03', totalKurus: 50000, workedMinutes: 120 })]);
+    expect(data!.statuses).toHaveLength(8);
+    await expect(pg.rpc(ali, 'staff_me', { period: '2026-13' })).rejects.toThrow(/Geçersiz/);
+    // Tablolara doğrudan erişim hâlâ kapalı
+    expect(await pg.as(ali, 'select * from employees')).toEqual([]);
+
+    // Bir çalışan kartına ikinci hesap bağlanamaz
+    const sahte = await pg.addUser('cg-sahte@x.com');
+    await pg.rpc(sahte, 'staff_join', { code, first_name: 'Ali', last_name: 'Yılmaz' });
+    await expect(pg.rpc(o, 'staff_match', { member: sahte, emp: 8801 })).rejects.toThrow(/başka bir hesapla/);
+    await pg.rpc(o, 'staff_remove', { member: sahte });
+    expect((await pg.rpc<{ staff: unknown }>(sahte, 'me_json')).staff).toBeNull();
+
+    // Eşleşme kaldırılınca yine hiçbir şey görmez
+    await pg.rpc(o, 'staff_match', { member: ali, emp: null });
+    expect((await pg.rpc<StaffMe>(ali, 'staff_me', { period: '2026-11' }))!.matched).toBe(false);
+    await pg.rpc(o, 'staff_match', { member: ali, emp: 8801 });
+
+    // Kod yenilenince eskisiyle başvurulamaz; mevcut eşleşme etkilenmez
+    const yeni = await pg.rpc<string>(o, 'staff_reset_code');
+    const ayse = await pg.addUser('cg-ayse@x.com');
+    expect(await pg.rpc(ayse, 'staff_join', { code, first_name: 'Ayşe', last_name: 'Demir' })).toMatchObject({ error: expect.any(String) });
+    expect(await pg.rpc(ayse, 'staff_join', { code: yeni, first_name: 'Ayşe', last_name: 'Demir' })).toEqual({ name: 'Çalışan İnşaat' });
+    expect((await pg.rpc<StaffMe>(ali, 'staff_me', { period: '2026-11' }))!.matched).toBe(true);
+
+    // Çalışan şef olarak bir işletmeye girerse başvurusu düşer; yönetim hesabı çalışan başvurusu yapamaz
+    await pg.rpc(o, 'workspace_add_member', { member_email: 'cg-ayse@x.com' });
+    expect((await pg.db.query(`select 1 from staff_links where user_id = $1`, [ayse])).rows).toHaveLength(0);
+    await expect(pg.rpc(sef, 'staff_join', { code: yeni, first_name: 'Şef', last_name: 'Bey' })).rejects.toThrow(/yönetim panelinde/);
+
+    // Çalışan kendi başvurusunu geri alabilir; çalışan kartı silinince eşleşme boşalır
+    await pg.rpc(ali, 'staff_leave');
+    expect((await pg.rpc<{ staff: unknown }>(ali, 'me_json')).staff).toBeNull();
+  });
+
+  it('kayıtlı bordro ve ödeme durumu görünür; sahip hesabını silince başvurular da gider', async () => {
+    const o = await owner('cg2-sahip@x.com', 'Bordro Ltd.');
+    await pg.as(o, `insert into employees (id, employee_no, full_name, position, monthly_salary_kurus) values (8811, 'P8811', 'Hasan Er', 'Usta', 3000000)`);
+    const [{ id: cat }] = await pg.as<{ id: number }>(o, `select id from expense_categories where kind = 'salary' limit 1`);
+    await pg.as(o, `insert into expenses (id, date, name, category_id, amount_kurus, is_paid, employee_id, salary_period) values (8821, '2026-11-30', 'Maaş', $1, 100000, true, 8811, '2026-11')`, [cat]);
+    await pg.as(o, `insert into payrolls (employee_id, period, expense_id, paid_half_days, monthly_salary_kurus, normal_kurus, overtime_kurus, total_kurus, official_kurus, cash_kurus)
+                    values (8811, '2026-11', 8821, 2, 3000000, 100000, 0, 100000, 0, 100000)`);
+    const code = await pg.rpc<string>(o, 'staff_code');
+    const hasan = await pg.addUser('cg2-hasan@x.com');
+    await pg.rpc(hasan, 'staff_join', { code, first_name: 'Hasan', last_name: 'Er' });
+    await pg.rpc(o, 'staff_match', { member: hasan, emp: 8811 });
+    const d = await pg.rpc<StaffMe>(hasan, 'staff_me', { period: '2026-11' });
+    expect(d!.payroll).toEqual({ paidHalfDays: 2, monthlySalaryKurus: 3000000, normalKurus: 100000, overtimeMinutes: 0, overtimeKurus: 0, totalKurus: 100000, isPaid: true });
+    expect(d!.payroll).not.toHaveProperty('cashKurus');
+
+    await pg.rpc(o, 'account_delete', { confirm_email: 'cg2-sahip@x.com' });
+    expect((await pg.rpc<{ staff: unknown }>(hasan, 'me_json')).staff).toBeNull();
+    expect(await pg.rpc(hasan, 'staff_me', { period: '2026-11' })).toBeNull();
   });
 });

@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { SERVER_CONFIGURED } from './lib/auth';
+import { captureStaffInvite } from './lib/staffInvite';
 import type { EroMecApi } from '../shared/api';
 import './index.css';
 
@@ -13,6 +14,7 @@ declare global {
 }
 
 async function start() {
+  captureStaffInvite();
   if (SERVER_CONFIGURED || (import.meta.env.MODE === 'web' && !window.eromecDesktop)) {
     // Çevrimiçi (masaüstü ya da tarayıcı) ve tarayıcı/telefon sürümü: veritabanı sayfanın içinde çalışır.
     const [{ installWebApi }, { setupNative }] = await Promise.all([import('../web/webApi'), import('../web/native')]);

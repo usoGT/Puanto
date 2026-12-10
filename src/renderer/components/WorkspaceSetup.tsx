@@ -1,14 +1,20 @@
-// İlk giriş: kullanıcı firma sahibi mi (firmasını oluşturur) yoksa şef/çalışan mı (firma koduyla katılır)?
+// İlk giriş: kullanıcı firma sahibi mi (firmasını oluşturur), şef mi (firma koduyla katılır)
+// yoksa çalışan mı (çalışan koduyla başvurur, yalnızca kendi puantajını/maaşını görür)?
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Building2, HardHat, LogIn, LogOut } from 'lucide-react';
+import { ArrowLeft, Building2, HardHat, LogIn, LogOut, UserRound } from 'lucide-react';
 import { errorMessage } from '../lib/api';
+import { clearStaffInvite, normalizeStaffCode, pendingStaffCode } from '../lib/staffInvite';
 
-type Step = 'choose' | 'create' | 'join';
+type Step = 'choose' | 'create' | 'join' | 'staff';
 
 export default function WorkspaceSetup({ email, onReady, onSignOut }: { email: string; onReady: () => Promise<void>; onSignOut: () => void }) {
-  const [step, setStep] = useState<Step>('choose');
+  // Çalışan davet linkiyle gelindiyse doğrudan çalışan adımı, kod yazılı açılır
+  const [step, setStep] = useState<Step>(() => (pendingStaffCode() ? 'staff' : 'choose'));
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
+  const [staffCode, setStaffCode] = useState(() => pendingStaffCode() ?? '');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,9 +48,21 @@ export default function WorkspaceSetup({ email, onReady, onSignOut }: { email: s
   };
   const join = () => {
     const c = code.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    if (c.length === 8) return setError('8 karakterli kod çalışan kodudur: geri dönüp “Çalışanım”ı seç.');
     if (c.length !== 6) return setError('Firma kodu 6 karakterdir. İşletme sahibinden alın.');
     void run(async () => {
       await window.eromecSync!.workspaceJoin(c);
+    });
+  };
+
+  const applyStaff = () => {
+    const c = normalizeStaffCode(staffCode);
+    if (c.length !== 8) return setError('Çalışan kodu 8 karakterdir. Şefinden ya da işletme sahibinden al.');
+    if (!firstName.trim()) return setError('Adını yaz.');
+    if (!lastName.trim()) return setError('Soyadını yaz.');
+    void run(async () => {
+      await window.eromecSync!.staffJoin(c, firstName.trim(), lastName.trim());
+      clearStaffInvite();
     });
   };
 
@@ -66,7 +84,11 @@ export default function WorkspaceSetup({ email, onReady, onSignOut }: { email: s
             </button>
             <button className={choice} onClick={() => go('join')} data-testid="choose-member">
               <HardHat size={26} className="shrink-0 text-red-500" />
-              <span><b className="block">Şef / çalışanım</b><span className="text-sm text-white/65">Çalıştığım firmaya firma koduyla katılayım.</span></span>
+              <span><b className="block">Şefim</b><span className="text-sm text-white/65">Firmanın paneline firma koduyla katılayım.</span></span>
+            </button>
+            <button className={choice} onClick={() => go('staff')} data-testid="choose-staff">
+              <UserRound size={26} className="shrink-0 text-red-500" />
+              <span><b className="block">Çalışanım</b><span className="text-sm text-white/65">Kendi puantajımı ve maaşımı göreyim.</span></span>
             </button>
           </div>
         </>
@@ -95,6 +117,26 @@ export default function WorkspaceSetup({ email, onReady, onSignOut }: { email: s
           <p className="mt-3 text-xs text-white/55">
             Kod yoksa: işletme sahibi seni e-postanla da ekleyebilir (<span className="break-all font-mono text-white/80">{email}</span>). Eklendiğinde bu ekran kendiliğinden açılır.
           </p>
+        </form>
+      )}
+
+      {step === 'staff' && (
+        <form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); applyStaff(); }}>
+          {back}
+          <h2 className="text-lg font-semibold">Çalışan girişi</h2>
+          <p className="mb-2 text-sm text-white/65">
+            Çalışan kodunu şefinden ya da işletme sahibinden iste. Adını ve soyadını yaz; işletme sahibi seni personel listesinden eşleştirince kendi puantajını ve maaşını görürsün.
+          </p>
+          <label className="text-sm font-medium" htmlFor="staff-code">Çalışan kodu</label>
+          <input id="staff-code" className="input !bg-white text-center font-mono text-lg uppercase tracking-[0.25em] !text-black" value={staffCode} maxLength={12}
+            autoCapitalize="characters" autoComplete="off" onChange={(e) => setStaffCode(e.target.value)} placeholder="K7M4QX2A" data-testid="staff-code" />
+          <label className="text-sm font-medium" htmlFor="staff-first">Adın</label>
+          <input id="staff-first" className="input !bg-white !text-black" value={firstName} maxLength={50} autoComplete="given-name"
+            onChange={(e) => setFirstName(e.target.value)} data-testid="staff-first" autoFocus={!!staffCode} />
+          <label className="text-sm font-medium" htmlFor="staff-last">Soyadın</label>
+          <input id="staff-last" className="input !bg-white !text-black" value={lastName} maxLength={50} autoComplete="family-name"
+            onChange={(e) => setLastName(e.target.value)} data-testid="staff-last" />
+          <button type="submit" className="btn-primary mt-1 justify-center !py-2.5" disabled={busy} data-testid="staff-join"><LogIn size={17} /> {busy ? 'Gönderiliyor…' : 'Başvur'}</button>
         </form>
       )}
 

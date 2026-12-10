@@ -11,6 +11,8 @@ import AccountModal from '../components/AccountModal';
 import NewPasswordModal from '../components/NewPasswordModal';
 import WorkspaceSetup from '../components/WorkspaceSetup';
 import ConsentSetup from '../components/ConsentSetup';
+import StaffPortal from '../components/StaffPortal';
+import { pendingStaffCode } from './staffInvite';
 
 interface SessionValue {
   /** Çevrimiçi sürümde giriş yapan kullanıcının rolü ve şantiyeleri; yerel sürümde null */
@@ -198,6 +200,11 @@ export function SessionGate({ children }: { children: ReactNode }) {
     return (
       <Splash>
         <p className="max-w-xs text-white/70">Personel, puantaj ve gider takibi. Devam etmek için hesabınıza giriş yapın.</p>
+        {pendingStaffCode() && (
+          <p className="max-w-xs rounded border border-white/25 bg-white/5 px-3 py-2 text-sm text-white/85" data-testid="staff-invite-note">
+            Çalışan davetiyle geldin. Önce <b>kayıt ol</b> (hesabın varsa giriş yap); sonra adını ve soyadını yazıp başvurursun.
+          </p>
+        )}
         {oauthError && !form && <p className="max-w-xs rounded border border-red-500/60 bg-red-900/30 px-3 py-2 text-sm" role="alert">{oauthError}</p>}
         <div className="mt-2 flex w-full max-w-xs flex-col gap-2">
           <button className="btn-primary justify-center !py-3 text-base" data-testid="gate-login" onClick={() => setForm('login')}><LogIn size={18} /> Giriş yap</button>
@@ -234,6 +241,11 @@ export function SessionGate({ children }: { children: ReactNode }) {
         <ConsentSetup onReady={() => connect(true)} onSignOut={() => void signOut().catch(showError)} />
       </Splash>
     );
+  }
+
+  // Çalışan hesabı: işletmenin paneli yok; yalnızca kendi puantajı ve maaşı (başvuru eşleşene kadar boş)
+  if (me.workspaceId === null && me.staff) {
+    return <StaffPortal staff={me.staff} onReady={() => connect(true)} />;
   }
 
   // workspaceId undefined ise sunucuda isletme.sql henüz yok: eski tek işletmeli düzen

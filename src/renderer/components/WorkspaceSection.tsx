@@ -108,7 +108,7 @@ export default function WorkspaceSection() {
       <FormError message={error} />
       {isOwner && !readOnly && code && (
         <div className="mb-4 rounded border border-slate-200 bg-slate-50 px-3 py-3" data-testid="workspace-code-box">
-          <div className="text-sm text-slate-600">Firma kodu — şeflerin uygulamada <b>“Şef / çalışanım”</b> deyip bu kodu yazarak katılır:</div>
+          <div className="text-sm text-slate-600">Firma kodu — şeflerin uygulamada <b>“Şefim”</b> deyip bu kodu yazarak katılır:</div>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <span className="rounded bg-white px-3 py-1.5 font-mono text-xl font-bold tracking-[0.3em] text-slate-900 ring-1 ring-slate-300" data-testid="workspace-code-value">{code}</span>
             <button className="btn-secondary" onClick={() => void copyCode()}><Copy size={15} /> Kopyala</button>

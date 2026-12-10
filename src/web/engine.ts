@@ -12,7 +12,10 @@ export interface Me {
   workspaceId?: number | null; workspaceRole?: 'owner' | 'member'; workspaceName?: string | null;
   /** KVKK açık rızası verilmiş mi (Google/Apple ile açılan hesapta girişten sonra istenir); eski sunucuda yok */
   kvkkConsent?: boolean;
+  /** Çalışan girişi: işletmesi olmayan hesabın çalışan başvurusu (yoksa null; eski sunucuda yok) */
+  staff?: StaffInfo | null;
 }
+export interface StaffInfo { workspaceName: string; firstName: string; lastName: string; matched: boolean }
 export interface PullResult { data: Snapshot; me: Me | null; ids: Record<string, number>; serverTime?: string }
 export interface PullSinceResult { data: Snapshot; deletes: { t: string; pk: string }[]; me: Me | null; serverTime: string }
 
