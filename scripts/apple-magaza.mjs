@@ -104,7 +104,17 @@ if (islem === 'gonder') {
     log(`Eski gönderimle olmadı (${e.message.split('\n')[0]}); iptal edilip yenisi açılıyor.`);
     await api('PATCH', `/v1/reviewSubmissions/${sub.id}`, { type: 'reviewSubmissions', id: sub.id, attributes: { canceled: true } });
     sub = await newSub();
-    await addItem(sub.id);
+    // İptal Apple tarafında hemen oturmaz: sürüm bir süre "başka gönderimde" görünür, birkaç kez denenir.
+    for (let i = 1; ; i++) {
+      try {
+        await addItem(sub.id);
+        break;
+      } catch (err) {
+        if (i >= 8 || !/ITEM_PART_OF_ANOTHER_SUBMISSION/.test(err.message)) throw err;
+        log(`Eski gönderimin iptali bekleniyor (${i}/8)…`);
+        await new Promise((r) => setTimeout(r, 20_000));
+      }
+    }
     log('Yeni gönderim açıldı, sürüm eklendi.');
     await submit(sub.id);
   }
