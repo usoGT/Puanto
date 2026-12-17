@@ -177,7 +177,7 @@ GitHub Actions iş akışları: `web.yml` (Pages, her push'ta), `desktop.yml` (W
 6. **Gerçek kullanıcı denemesi**: kayıt → firma oluştur → şef firma koduyla katılır.
 7. **Avukat kontrolü**: kayıt formundaki açık rıza metni ve `src/renderer/public/gizlilik.html`.
 8. Android Play Store: **şimdilik gerekmiyor** (kullanıcı kararı, 03.12.2026). İleride istenirse: Play Console hesabı + imza anahtarı + 4 Secret (`docs/TELEFON.md`).
-8b. **Çalışan girişi telefona**: 2.2.0 ile App Store'a gidecek (madde 4). Masaüstü 2.2.0 Release'i henüz yapılmadı.
+8b. **Çalışan girişi telefona**: 2.2.0 ile App Store'a gidecek (madde 4). Masaüstü **v2.2.0** GitHub Releases'ta yayında (17.12.2026). iPhone 2.2.0 derleme 10.
 9. ~~Gelirler/Projeler yayını~~ ✅ Masaüstü **v2.1.0** GitHub Releases'ta yayında. iPhone 2.1.0 (9) TestFlight'ta ve incelemede.
    Dosya yükleme gerçekte denendi: kullanıcı 5 DWG dosyası yükledi (Türkçe adlar), Supabase'de kayıtlarla eşleşiyor.
 10. **GitHub "Contributors 2" (claude görünüyor)**: depoda Claude'un izi yok (59 commit, hepsi usoGT; contributors ve stats API'si yalnız usoGT).
