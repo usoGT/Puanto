@@ -52,6 +52,14 @@ if (islem === 'aciklama') {
     await api('PATCH', `/v1/appStoreVersionLocalizations/${l.id}`, { type: 'appStoreVersionLocalizations', id: l.id, attributes: { description, promotionalText } });
     log(`Açıklama güncellendi: ${l.attributes.locale} (${description.length} karakter)`);
   }
+  // İnceleme notu: "App Review notu" bölümündeki kod bloğu
+  const note = /^## App Review notu[^\n]*\n[\s\S]*?```\n([\s\S]*?)\n```/m.exec(md)?.[1]?.trim();
+  if (!note) throw new Error("APP-STORE.md'de App Review notu bulunamadı");
+  if (note.length > 4000) throw new Error(`İnceleme notu çok uzun (${note.length}/4000)`);
+  const detail = await api('GET', `/v1/appStoreVersions/${version.id}/appStoreReviewDetail`).then((x) => x.data).catch(() => null);
+  if (!detail) throw new Error('İnceleme bilgisi (App Review Information) bulunamadı; önce App Store Connect\'te bir kez doldurulmalı.');
+  await api('PATCH', `/v1/appStoreReviewDetails/${detail.id}`, { type: 'appStoreReviewDetails', id: detail.id, attributes: { notes: note } });
+  log(`İnceleme notu güncellendi (${note.length} karakter).`);
 }
 
 if (islem === 'gonder') {

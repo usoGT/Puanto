@@ -70,8 +70,11 @@ puantaj,bordro,mesai,personel,şantiye,maaş,devam,çizelge,gider,inşaat,işçi
 - Fiyat: Ücretsiz
 
 ## App Review notu (İngilizce, App Review Information → Notes)
+(Apple mağaza `aciklama` bu kod bloğunu inceleme notuna da yazar. 16.12.2026 reddi: Guideline 3.1.1, firma hesabı açma → ilk paragraf bunun için.)
 
 ```
+Regarding Guideline 3.1.1: Puanto is completely free. There are no paid plans, subscriptions, trials, premium features or purchases of any kind - not in the app, not on our website and not by invoice or contract. Creating a company account is free and unlimited, no payment information is ever requested, and nothing in the app links to any payment or pricing page. Company accounts are simply the way a small business groups its own staff records; they unlock nothing that is paid for elsewhere.
+
 Puanto is a Turkish-language app for small construction and workshop businesses to track staff, daily attendance (puantaj), overtime, payroll and expenses.
 
 Demo account: the credentials above sign in to a sample company ("Yılmaz Yapı İnşaat") with example employees, attendance, overtime and expenses already filled in.
