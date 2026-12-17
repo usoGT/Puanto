@@ -43,6 +43,11 @@ EKİPLE BİRLİKTE
 • Şefleriniz sahadan girer, değişiklikler herkesin ekranında anında görünür
 • Her firmanın verisi ayrıdır; başka firma sizin kayıtlarınızı göremez
 
+ÇALIŞANLARINIZ KENDİ PUANTAJINI GÖRÜR
+• Çalışanlarınıza link ya da çalışan kodu gönderin; kendi hesaplarıyla girsinler
+• Çalışan yalnızca kendi puantajını, mesailerini ve maaşını görür; işletmenin diğer kayıtlarını göremez
+• Siz onaylayıp personel listesiyle eşleştirene kadar hiçbir şey görünmez
+
 HER YERDE
 • iPhone'dan ve bilgisayarınızın tarayıcısından aynı hesapla çalışın
 • İnternet yokken son kopyanızı görüntüleyebilirsiniz
@@ -72,6 +77,8 @@ Puanto is a Turkish-language app for small construction and workshop businesses 
 Demo account: the credentials above sign in to a sample company ("Yılmaz Yapı İnşaat") with example employees, attendance, overtime and expenses already filled in.
 
 Sign in: email/password, Sign in with Apple, or Google. On first sign-in with Apple/Google the app asks for consent to the privacy notice (required by Turkish data protection law, KVKK) and then asks whether the user owns a company or joins one with a company code.
+
+Employee view (new in 2.2.0): a company owner can share an 8-character employee code (Settings > "Çalışan girişi"). A worker signs up, chooses "Çalışanım" (I'm an employee), enters the code and their name; after the owner matches them to an employee record they see only their own attendance, overtime and pay. To try it: in the demo account open Ayarlar (Settings) > "Çalışan girişi" to see the code, then register a second account with that code.
 
 Account deletion: tap the round profile button (top right) > "Hesabımı sil" (Delete my account) > type the account email > "Kalıcı olarak sil". If the owner deletes the account, the company and all its data are deleted.
 

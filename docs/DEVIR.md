@@ -156,7 +156,10 @@ GitHub Actions iş akışları: `web.yml` (Pages, her push'ta), `desktop.yml` (W
 2. ~~**Apple inceleme için deneme hesabı**~~ ✅ Tamam (03.12.2026): `usouygulama+apple@gmail.com`, firma "Yılmaz Yapı İnşaat"
    (workspace 4), örnek veri aktarıldı ve Supabase'de dosyayla birebir doğrulandı (8 çalışan, 228 puantaj, 8 mesai, 6 gider). Şifre kullanıcıda.
 3. ~~App Review Information~~ ✅ deneme hesabı, iletişim ve İngilizce not girildi (not: `docs/APP-STORE.md`).
-4. **App Store incelemesi – SIRADAKİ: Apple'ın cevabını bekle.**
+4. **App Store incelemesi – SIRADAKİ: 2.1.0 (9) REDDEDİLDİ (17.12.2026'da görüldü), sebebi bekleniyor.**
+   - Kullanıcıdan App Review mesajının ekran görüntüsü istendi. Kullanıcı kararı: düzeltmeyle birlikte çalışan girişi de gitsin →
+     package.json **2.2.0** yapıldı (gonder, App Store sürüm numarasını package.json'dan alır). Sıra: sebebi düzelt → iPhone derlemesi (ios.yml) →
+     TestFlight'ta "Hazır" → Apple mağaza `aciklama` (yeni "çalışan" bölümü) → App Review notunu ASC'de elle güncelle (docs/APP-STORE.md) → `gonder`.
    - 03.12.2026 ilk gönderim (1.0 / derleme 7) → **09.12.2026 reddedildi**: Guideline 2.3.10, açıklamada "Android" geçiyordu.
    - Düzeltildi: açıklamada başka platform/uygulama adı yok (`docs/APP-STORE.md`; Android, Windows, Google Play, WhatsApp, Drive yazma).
    - **09.12.2026 20:46 yeniden gönderildi**: sürüm **2.1.0, derleme 9** (gelirler, projeler, "// built by Üso" imzası). Onaydan sonra otomatik yayın.
@@ -172,8 +175,7 @@ GitHub Actions iş akışları: `web.yml` (Pages, her push'ta), `desktop.yml` (W
 6. **Gerçek kullanıcı denemesi**: kayıt → firma oluştur → şef firma koduyla katılır.
 7. **Avukat kontrolü**: kayıt formundaki açık rıza metni ve `src/renderer/public/gizlilik.html`.
 8. Android Play Store: **şimdilik gerekmiyor** (kullanıcı kararı, 03.12.2026). İleride istenirse: Play Console hesabı + imza anahtarı + 4 Secret (`docs/TELEFON.md`).
-8b. **Çalışan girişi telefona**: web'de hazır. iPhone/masaüstü için sürüm artırılıp yeni derleme alınmalı — ama App Store'daki
-   2.1.0 (9) incelemesi bitmeden yeni derleme GÖNDERME (inceleme baştan başlar). Onaydan sonra 2.2.0 olarak gönderilebilir.
+8b. **Çalışan girişi telefona**: 2.2.0 ile App Store'a gidecek (madde 4). Masaüstü 2.2.0 Release'i henüz yapılmadı.
 9. ~~Gelirler/Projeler yayını~~ ✅ Masaüstü **v2.1.0** GitHub Releases'ta yayında. iPhone 2.1.0 (9) TestFlight'ta ve incelemede.
    Dosya yükleme gerçekte denendi: kullanıcı 5 DWG dosyası yükledi (Türkçe adlar), Supabase'de kayıtlarla eşleşiyor.
 10. **GitHub "Contributors 2" (claude görünüyor)**: depoda Claude'un izi yok (59 commit, hepsi usoGT; contributors ve stats API'si yalnız usoGT).
