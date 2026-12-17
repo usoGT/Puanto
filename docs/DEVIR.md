@@ -156,7 +156,9 @@ GitHub Actions iş akışları: `web.yml` (Pages, her push'ta), `desktop.yml` (W
 2. ~~**Apple inceleme için deneme hesabı**~~ ✅ Tamam (03.12.2026): `usouygulama+apple@gmail.com`, firma "Yılmaz Yapı İnşaat"
    (workspace 4), örnek veri aktarıldı ve Supabase'de dosyayla birebir doğrulandı (8 çalışan, 228 puantaj, 8 mesai, 6 gider). Şifre kullanıcıda.
 3. ~~App Review Information~~ ✅ deneme hesabı, iletişim ve İngilizce not girildi (not: `docs/APP-STORE.md`).
-4. **App Store incelemesi – SIRADAKİ: 2.1.0 (9) REDDEDİLDİ (17.12.2026'da görüldü), sebebi bekleniyor.**
+4. **App Store incelemesi – SIRADAKİ: 2.1.0 (9) 16.12.2026'da REDDEDİLDİ: Guideline 3.1.1** ("işletme hesabı açma = dışarıda satın alma").
+   - Plan A (önerilen): uygulama tamamen ücretsiz olduğunu App Review'a cevap yaz + inceleme notunun ilk paragrafı (docs/APP-STORE.md) + 2.2.0 ile yeniden gönder.
+   - Plan B (A da reddedilirse): iPhone uygulamasında "Firma sahibiyim / firma oluştur" gizlenir, firma yalnızca web'den açılır (link vermeden).
    - Kullanıcıdan App Review mesajının ekran görüntüsü istendi. Kullanıcı kararı: düzeltmeyle birlikte çalışan girişi de gitsin →
      package.json **2.2.0** yapıldı (gonder, App Store sürüm numarasını package.json'dan alır). Sıra: sebebi düzelt → iPhone derlemesi (ios.yml) →
      TestFlight'ta "Hazır" → Apple mağaza `aciklama` (yeni "çalışan" bölümü) → App Review notunu ASC'de elle güncelle (docs/APP-STORE.md) → `gonder`.
