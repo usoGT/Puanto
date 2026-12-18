@@ -186,6 +186,11 @@ GitHub Actions iş akışları: `web.yml` (Pages, her push'ta), `desktop.yml` (W
    Kenar çubuğu eski önbellek. Düzelmezse kullanıcı support.github.com'a "refresh contributors cache" diye yazacak. Depoyu silme/yeniden adlandırma:
    Pages adresi (gizlilik linki, Apple), güncelleme (Releases) buna bağlı.
 
+11. **Nisan 2027'den önce: iPhone derlemesini Xcode 27 (iOS 27 SDK) ile yap.** Apple 2.2.0 (10) yüklemesinde ITMS-90725 uyarısı verdi
+   (iOS 26.2 SDK ile derlenmiş; Nisan 2027'den sonra yükleme kabul edilmez). Şu an `ios.yml` `macos-15-intel` → Xcode 26.3.
+   Xcode 27 macOS 26 ister: `runs-on`'u `macos-26` (ya da intel karşılığı) yapıp "Xcode 2[6-9]" seçimini 27'ye çekmek, bir TestFlight derlemesiyle denemek gerekir.
+   Mevcut incelemeyi etkilemez.
+
 ## 9. Bilinen notlar
 
 - GitHub Actions'ta Node 20 uyarısı var (checkout@v4, setup-node@v4); şimdilik zararsız, ileride v5'e geçilebilir.
