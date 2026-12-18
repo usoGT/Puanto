@@ -1,7 +1,7 @@
 // Çevrimiçi oturum: giriş yapılmadan uygulama açılmaz; girişten sonra veriler sunucudan indirilir.
 // Sunucu yapılandırılmamışsa (masaüstü sürümü, .env.web yok) bu katman hiçbir şey yapmaz.
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { CloudOff, HardDrive, LogIn, LogOut, RefreshCw, UserPlus } from 'lucide-react';
+import { CircleUserRound, CloudOff, HardDrive, LogIn, LogOut, RefreshCw, UserPlus } from 'lucide-react';
 import type { Me } from '../../web/engine';
 import { SERVER_CONFIGURED, useAuth } from './auth';
 import { useApp } from './context';
@@ -38,6 +38,19 @@ const formatStamp = (iso: string) => {
   const p = (n: number) => String(n).padStart(2, '0');
   return Number.isNaN(d.getTime()) ? iso : `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
 };
+
+/** Firma seçilmeden / rıza verilmeden önce de hesap bilgisi ve "Hesabımı sil"e ulaşılabilsin (Apple 5.1.1(v)). */
+function AccountLink() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button className="mt-2 flex items-center gap-1.5 text-sm text-white/60 underline hover:text-white" onClick={() => setOpen(true)} data-testid="gate-account">
+        <CircleUserRound size={15} /> Hesabım / hesabı sil
+      </button>
+      {open && <AccountModal onClose={() => setOpen(false)} />}
+    </>
+  );
+}
 
 function Splash({ children }: { children: ReactNode }) {
   return (
@@ -239,6 +252,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
     return (
       <Splash>
         <ConsentSetup onReady={() => connect(true)} onSignOut={() => void signOut().catch(showError)} />
+        <AccountLink />
       </Splash>
     );
   }
@@ -253,6 +267,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
     return (
       <Splash>
         <WorkspaceSetup email={me.email} onReady={() => connect(true)} onSignOut={() => void signOut().catch(showError)} />
+        <AccountLink />
       </Splash>
     );
   }

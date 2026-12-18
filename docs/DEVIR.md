@@ -191,6 +191,16 @@ GitHub Actions iş akışları: `web.yml` (Pages, her push'ta), `desktop.yml` (W
    Xcode 27 macOS 26 ister: `runs-on`'u `macos-26` (ya da intel karşılığı) yapıp "Xcode 2[6-9]" seçimini 27'ye çekmek, bir TestFlight derlemesiyle denemek gerekir.
    Mevcut incelemeyi etkilemez.
 
+12. **App Store ret riski denetimi (18.12.2026)** — yapılanlar ve kalan riskler:
+   - ✅ Rıza ekranında ve firma seçme ekranında da "Hesabım / hesabı sil" (5.1.1(v)); önceden bu ekranlarda hesap silinemiyordu.
+   - ✅ iPhone uygulamasında "Masaüstü yedeğini aktar" gizli (başka platform anılmasın, 2.3.10).
+   - ✅ Gizlilik metnine çalışan girişi eklendi (sürüm 2026-12-18 = `KVKK_VERSION`).
+   - ✅ Deneme hesabına (workspace 4) 2–18 Aralık puantajı, 3 gelir, 3 proje eklendi (boş ekran görünmesin).
+   - Bu kod düzeltmeleri incelemedeki 2.2.0 (10)'da YOK; sonraki derlemeye girer (web'de yayında).
+   - Kalan riskler: 3.1.1 (firma açma; B planı hazır), Apple ile girişte hesap silinirken Apple token'ının iptal edilmemesi
+     (Apple bunu istiyor; Supabase Edge Function + Apple anahtarı gerekir, henüz yok), 4.2 (web tabanlı uygulama; şimdiye kadar sorun çıkmadı).
+   - Uygulama yalnızca iPhone (TARGETED_DEVICE_FAMILY=1); Apple iPad'de iPhone uyumluluk modunda dener.
+
 ## 9. Bilinen notlar
 
 - GitHub Actions'ta Node 20 uyarısı var (checkout@v4, setup-node@v4); şimdilik zararsız, ileride v5'e geçilebilir.

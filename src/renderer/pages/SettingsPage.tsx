@@ -3,6 +3,7 @@ import { Monitor } from 'lucide-react';
 import { DatabaseBackup, Plus, RotateCcw, Save, Upload, X } from 'lucide-react';
 import type { Category } from '../../shared/types';
 import { api, errorMessage } from '../lib/api';
+import { isNativeApp } from '../lib/auth';
 import { useApp } from '../lib/context';
 import { useSession } from '../lib/session';
 import StaffSection from '../components/StaffSection';
@@ -168,15 +169,20 @@ export default function SettingsPage() {
               <Monitor size={16} /> Bu bilgisayardaki eski verileri aktar
             </button>
           )}
-          <button className="btn-secondary" data-testid="backup-restore" onClick={() => void restore()} disabled={busy}>
-            {me ? <><Upload size={16} /> Masaüstü yedeğini aktar</> : <><RotateCcw size={16} /> Yedekten geri yükle</>}
-          </button>
+          {/* Telefon uygulamasında (App Store) masaüstü yedeği aktarma gösterilmez: başka platform anılmasın (Apple 2.3.10) */}
+          {!(me && isNativeApp()) && (
+            <button className="btn-secondary" data-testid="backup-restore" onClick={() => void restore()} disabled={busy}>
+              {me ? <><Upload size={16} /> Masaüstü yedeğini aktar</> : <><RotateCcw size={16} /> Yedekten geri yükle</>}
+            </button>
+          )}
         </div>
-        <p className="mt-2 text-xs text-slate-500">
-          {me
-            ? 'Masaüstü uygulamasından aldığınız yedek dosyasındaki (.db) bütün kayıtlar hesabınıza eklenir; mevcut veriler silinmez. Aynı yedek iki kez aktarılamaz.'
-            : 'Geri yükleme mevcut verilerin üzerine yazar; işlemden önce onay istenir ve mevcut verilerin otomatik bir kopyası “yedekler” klasörüne kaydedilir.'}
-        </p>
+        {!(me && isNativeApp()) && (
+          <p className="mt-2 text-xs text-slate-500">
+            {me
+              ? 'Masaüstü uygulamasından aldığınız yedek dosyasındaki (.db) bütün kayıtlar hesabınıza eklenir; mevcut veriler silinmez. Aynı yedek iki kez aktarılamaz.'
+              : 'Geri yükleme mevcut verilerin üzerine yazar; işlemden önce onay istenir ve mevcut verilerin otomatik bir kopyası “yedekler” klasörüne kaydedilir.'}
+          </p>
+        )}
         {autoDir && (
           <p className="mt-2 break-all text-xs text-slate-500">
             Otomatik yedek: her gün ilk açılışta bu bilgisayara alınır, son 30 gün saklanır — <span className="font-mono">{autoDir}</span>
